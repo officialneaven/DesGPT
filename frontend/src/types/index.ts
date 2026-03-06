@@ -1,4 +1,81 @@
-// ================= Pipeline Types =================
+// ================= Brochure Types =================
+
+export type BrochurePaperSize =
+  | 'a4-portrait'
+  | 'a4-landscape'
+  | 'a5'
+  | 'dl'
+  | 'bifold'
+  | 'trifold'
+  | 'custom';
+
+export type BrochureLLMProvider = 'openai' | 'anthropic';
+
+export interface BrochureConfig {
+  description: string;
+  paper_size: BrochurePaperSize;
+  width_mm: number | null;
+  height_mm: number | null;
+  language: 'en' | 'vi';
+  provider: BrochureLLMProvider;
+  api_key: string;
+  model: string;
+  template_id: number | null;
+  template_style: string;
+}
+
+export type TemplateCategory = 'bifold' | 'trifold' | 'catalogue' | 'flyer';
+
+export interface SkeletonTemplate {
+  id: number;
+  filename: string;
+  name: string;
+  theme: string;
+  layout: string;
+  style: string;
+  source: string;
+  category?: TemplateCategory;
+}
+
+export interface BrochureResult {
+  brochure_id: string;
+  preview_url: string;
+  paper_size: string;
+}
+
+export interface BrochureListItem {
+  brochure_id: string;
+  created_at: string;
+  has_pdf: boolean;
+  image_count: number;
+  status?: string;
+  provider?: string | null;
+  total_pages?: number | null;
+}
+
+export interface BrochureSession {
+  id: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  completed_at?: string | null;
+  description?: string | null;
+  paper_size: string;
+  width_mm?: number | null;
+  height_mm?: number | null;
+  language: string;
+  provider: string;
+  model?: string | null;
+  image_count: number;
+  design_analysis?: Record<string, unknown> | null;
+  page_plan?: Record<string, unknown> | null;
+  total_pages?: number | null;
+  generation_duration_ms?: number | null;
+  error_message?: string | null;
+  current_phase?: string | null;
+}
+
+// ================= UI Types =================
 
 export type NodeStatus = 'idle' | 'pending' | 'running' | 'completed' | 'error' | 'skipped';
 
@@ -20,155 +97,7 @@ export interface SSEEvent {
   data: Record<string, unknown> | null;
 }
 
-export interface PipelineConfig {
-  description: string;
-  duration: number;
-  voice: string;
-  background: string | null;
-  bg_volume: number;
-  width: number;
-  height: number;
-  steps: number;
-  cfg: number;
-  audio_script: string | null;
-  video_prompt: string | null;
-  upload_youtube: boolean;
-  youtube_privacy: string;
-}
-
-export interface PipelineResult {
-  final_path?: string;
-  audio_path?: string;
-  video_path?: string;
-  youtube_url?: string;
-  audio_script?: string;
-  video_prompt?: string;
-  duration?: number;
-}
-
-// ================= Pipeline Session (Step-by-Step) =================
-
-export interface SessionStepResult {
-  status: NodeStatus;
-  data: Record<string, unknown> | null;
-}
-
-export interface PipelineSession {
-  session_id: string;
-  status: 'created' | 'running' | 'paused' | 'completed' | 'error';
-  current_step: number;
-  steps: Record<string, SessionStepResult>;
-  created_at: string;
-}
-
-// ================= Batch Types =================
-
-export interface BatchPair {
-  name: string;
-  description: string;
-}
-
-export interface BatchItemResult {
-  name: string;
-  index: number;
-  status: 'success' | 'error' | 'failed' | 'processing';
-  final_path?: string;
-  youtube_url?: string;
-  duration?: number;
-  audio_script?: string;
-  error?: string;
-}
-
-export interface BatchJob {
-  job_id: string;
-  status: 'queued' | 'scheduled' | 'running' | 'completed' | 'failed';
-  created_at: string;
-  completed_at?: string;
-  started_at?: string;
-  scheduled_for?: string;
-  total: number;
-  current: number;
-  current_name: string;
-  pairs: BatchPair[];
-  results: BatchItemResult[];
-  success_count: number;
-  fail_count: number;
-  error?: string;
-}
-
-export interface BatchJobSummary {
-  job_id: string;
-  status: string;
-  total: number;
-  current: number;
-  success_count: number;
-  fail_count: number;
-  created_at: string;
-  completed_at?: string;
-}
-
-// ================= API Response Types =================
-
-export interface BackgroundsResponse {
-  backgrounds: string[];
-}
-
-export interface VoicesResponse {
-  voices: string[];
-}
-
-export interface BatchCreateResponse {
-  job_id: string;
-  status: string;
-  total_pairs: number;
-  pairs: BatchPair[];
-  schedule_time: string | null;
-  delay_between: number;
-  track_url: string;
-}
-
-export interface BatchListResponse {
-  jobs: BatchJobSummary[];
-}
-
-// ================= Batch Stream Types =================
-
-export interface BatchSSEEvent {
-  step: number;
-  status: string;
-  label: string;
-  data: Record<string, unknown> | null;
-  image_index: number;
-  image_name: string;
-  total_images: number;
-}
-
-export interface BatchImageResult {
-  index: number;
-  name: string;
-  status: 'success' | 'error' | 'pending' | 'processing';
-  final_path?: string;
-  youtube_url?: string;
-  audio_script?: string;
-  duration?: number;
-  error?: string;
-}
-
-export type BatchStatus = 'idle' | 'waiting' | 'running' | 'completed' | 'error';
-
-// ================= UI Types =================
-
-export type ExecutionMode = 'auto' | 'manual';
-
 export interface UploadedFile {
   file: File;
   preview?: string;
-}
-
-export interface UploadedPair {
-  name: string;
-  image: File;
-  imagePreview: string;
-  description: string;
-  descriptionFile: File;
 }

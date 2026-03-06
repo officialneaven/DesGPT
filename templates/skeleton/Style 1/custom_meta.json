@@ -1,0 +1,56 @@
+{
+  "100": {
+    "name": "Custom — Dark / #FFC01E — primary accent (buttons, borders, icons) + #22E6FF — secondary accent (highlights, numbers)",
+    "theme": "dark",
+    "layout": "Contact L, Cover R | text_only",
+    "source": "canva_export"
+  },
+  "101": {
+    "name": "Custom — Light / #283B7F + #D4465A",
+    "theme": "light",
+    "layout": "Contact L, Cover R | text_only",
+    "source": "canva_export"
+  },
+  "102": {
+    "name": "Custom — Light / #273C7E — primary accent + #D64658 — secondary accent",
+    "theme": "light",
+    "layout": "Contact L, Cover R | vertical_list",
+    "source": "canva_export"
+  },
+  "103": {
+    "name": "Custom — Dark / #F1B727 — primary accent + #1F5FEA — secondary accent",
+    "theme": "dark",
+    "layout": "Contact L, Cover R | vertical_list",
+    "source": "canva_export"
+  },
+  "104": {
+    "name": "Custom — Light / #25397D — primary accent (navy) + #D9475A — secondary accent (coral/red pills + dot patterns)",
+    "theme": "light",
+    "layout": "Contact L, Cover R | vertical_list",
+    "source": "canva_export"
+  },
+  "105": {
+    "name": "Custom — Light / #1E6FD6 — primary accent + #3EA0F3 — secondary accent",
+    "theme": "light",
+    "layout": "Cover L, Contact R | vertical_list",
+    "source": "canva_export"
+  },
+  "106": {
+    "name": "Custom — Light / #283A83 — primary accent (headline + contact text blue) + #E63946 — secondary accent (red dot pattern + striped red circle)",
+    "theme": "light",
+    "layout": "Contact L, Cover R | text_only",
+    "source": "canva_export"
+  },
+  "107": {
+    "name": "Custom — Light / #283a83 — primary accent + #f1f1f1 — secondary accent",
+    "theme": "light",
+    "layout": "Contact L, Cover R | vertical_list",
+    "source": "canva_export"
+  },
+  "108": {
+    "name": "Custom — Light / #283A83 — primary accent (deep royal blue) + #6A00FF — secondary accent (purple logo mark on page 1)",
+    "theme": "light",
+    "layout": "Contact L, Cover R | vertical_list",
+    "source": "canva_export"
+  }
+}

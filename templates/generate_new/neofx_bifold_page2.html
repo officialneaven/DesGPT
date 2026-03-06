@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="paper-size" content="279.4x215.9mm">
+<title>{{PRODUCT_NAME}} - Page 2</title>
+<style>
+  :root {
+    --bg-primary: #061A3A;
+    --bg-secondary: #0A2B63;
+    --bg-card: #0D2550;
+    --accent-gold: #FFC233;
+    --accent-cyan: #00B7C7;
+    --accent-blue: #2F6BFF;
+    --icon-bg: #1A5A9A;
+    --text: #FFFFFF;
+    --text-muted: rgba(255,255,255,0.78);
+    --text-faint: rgba(255,255,255,0.55);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; margin: 0; padding: 0;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    background: #111;
+  }
+  @page { size: 279.4mm 215.9mm; margin: 0; }
+  section.page {
+    width: 279.4mm; height: 215.9mm;
+    overflow: hidden; position: relative;
+    box-sizing: border-box; page-break-after: always;
+    background: var(--bg-primary);
+  }
+  img { display: block; max-width: 100%; max-height: 100%; }
+  .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
+  .clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
+  .clamp-4 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <!-- CAT 1: Background -->
+  <div style="position:absolute;inset:0;z-index:0;background:radial-gradient(circle at 25% 30%, #0B2E66 0%, #061A3A 55%, #04122B 100%);"></div>
+  <div style="position:absolute;inset:0;z-index:0;background:radial-gradient(circle at 75% 40%, rgba(0,183,199,0.08) 0%, transparent 50%);"></div>
+  <div style="position:absolute;inset:0;z-index:0;opacity:0.12;background-image:
+    linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size:18mm 18mm;"></div>
+  <div style="position:absolute;inset:0;z-index:0;opacity:0.14;background-image:radial-gradient(rgba(255,255,255,0.25) 1px, transparent 1.2px);background-size:14mm 14mm;background-position:6mm 8mm;"></div>
+
+  <!-- CAT 2: Frame ornaments (absolute, subtle) -->
+  <div style="position:absolute;left:50%;top:6%;height:88%;width:1px;background:linear-gradient(to bottom, transparent, rgba(0,190,255,0.22) 15%, rgba(0,190,255,0.22) 85%, transparent);z-index:2;opacity:0.5;"></div>
+  <div style="position:absolute;left:10mm;top:8mm;width:16mm;height:1px;background:linear-gradient(to right, var(--accent-cyan), transparent);z-index:2;opacity:0.25;"></div>
+  <div style="position:absolute;left:10mm;top:8mm;width:1px;height:12mm;background:linear-gradient(to bottom, var(--accent-cyan), transparent);z-index:2;opacity:0.25;"></div>
+  <div style="position:absolute;right:10mm;bottom:8mm;width:16mm;height:1px;background:linear-gradient(to left, var(--accent-gold), transparent);z-index:2;opacity:0.20;"></div>
+  <div style="position:absolute;right:10mm;bottom:8mm;width:1px;height:12mm;background:linear-gradient(to top, var(--accent-gold), transparent);z-index:2;opacity:0.20;"></div>
+  <div style="position:absolute;left:4%;right:4%;top:5mm;height:1px;background:linear-gradient(to right, transparent, rgba(0,190,255,0.10) 25%, rgba(0,190,255,0.10) 75%, transparent);z-index:2;opacity:0.4;"></div>
+  <div style="position:absolute;left:4%;right:4%;bottom:5mm;height:1px;background:linear-gradient(to right, transparent, rgba(255,194,51,0.08) 25%, rgba(255,194,51,0.08) 75%, transparent);z-index:2;opacity:0.4;"></div>
+  <div style="position:absolute;right:16mm;top:12mm;width:7mm;height:7mm;border:1px solid rgba(0,190,255,0.15);border-radius:50%;z-index:2;opacity:0.25;"></div>
+  <div style="position:absolute;left:14mm;bottom:12mm;width:5mm;height:5mm;border:1px solid rgba(25,198,209,0.15);transform:rotate(45deg);z-index:2;opacity:0.25;"></div>
+
+  <!-- CAT 3+4: Content -->
+  <div style="position:relative;z-index:3;width:100%;height:100%;display:flex;flex-direction:row;">
+
+    <!-- LEFT COLUMN: Feature List (50%) -->
+    <div style="width:50%;height:100%;display:flex;flex-direction:column;padding:10mm 8mm 10mm 14mm;overflow:hidden;">
+
+      <!-- Section title -->
+      <div style="font-size:24pt;font-weight:800;color:var(--accent-gold);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:7mm;flex-shrink:0;">
+        {{SECTION_TITLE}}
+      </div>
+
+      <!-- Features list -->
+      <div style="flex:1;display:flex;flex-direction:column;gap:3mm;justify-content:space-between;overflow:hidden;">
+
+        <!-- Feature 1 -->
+        <div style="display:flex;gap:4mm;align-items:stretch;flex:1;min-height:0;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid rgba(255,255,255,0.06);overflow:hidden;">
+          <div style="width:80px;min-width:80px;flex-shrink:0;overflow:hidden;border-radius:6px 0 0 6px;">
+            <img src="{{IMAGE_FEATURE_1}}" alt="" style="width:100%;height:100%;object-fit:cover;">
+          </div>
+          <div style="flex:1;min-width:0;padding:3mm 3mm 3mm 0;display:flex;flex-direction:column;justify-content:center;">
+            <div class="clamp-2" style="font-size:12pt;font-weight:800;color:var(--accent-cyan);text-transform:uppercase;line-height:1.3;margin-bottom:1.5mm;">{{FEATURE_TITLE}}</div>
+            <div class="clamp-4" style="font-size:9.5pt;color:var(--text-muted);line-height:1.5;">{{FEATURE_DESC}}</div>
+          </div>
+        </div>
+
+        <!-- Feature 2 -->
+        <div style="display:flex;gap:4mm;align-items:stretch;flex:1;min-height:0;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid rgba(255,255,255,0.06);overflow:hidden;">
+          <div style="width:80px;min-width:80px;flex-shrink:0;overflow:hidden;border-radius:6px 0 0 6px;">
+            <img src="{{IMAGE_FEATURE_2}}" alt="" style="width:100%;height:100%;object-fit:cover;">
+          </div>
+          <div style="flex:1;min-width:0;padding:3mm 3mm 3mm 0;display:flex;flex-direction:column;justify-content:center;">
+            <div class="clamp-2" style="font-size:12pt;font-weight:800;color:var(--accent-cyan);text-transform:uppercase;line-height:1.3;margin-bottom:1.5mm;">{{FEATURE_TITLE_2}}</div>
+            <div class="clamp-4" style="font-size:9.5pt;color:var(--text-muted);line-height:1.5;">{{FEATURE_DESC_2}}</div>
+          </div>
+        </div>
+
+        <!-- Feature 3 -->
+        <div style="display:flex;gap:4mm;align-items:stretch;flex:1;min-height:0;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid rgba(255,255,255,0.06);overflow:hidden;">
+          <div style="width:80px;min-width:80px;flex-shrink:0;overflow:hidden;border-radius:6px 0 0 6px;">
+            <img src="{{IMAGE_FEATURE_3}}" alt="" style="width:100%;height:100%;object-fit:cover;">
+          </div>
+          <div style="flex:1;min-width:0;padding:3mm 3mm 3mm 0;display:flex;flex-direction:column;justify-content:center;">
+            <div class="clamp-2" style="font-size:12pt;font-weight:800;color:var(--accent-cyan);text-transform:uppercase;line-height:1.3;margin-bottom:1.5mm;">{{FEATURE_TITLE_3}}</div>
+            <div class="clamp-4" style="font-size:9.5pt;color:var(--text-muted);line-height:1.5;">{{FEATURE_DESC_3}}</div>
+          </div>
+        </div>
+
+        <!-- Feature 4 -->
+        <div style="display:flex;gap:4mm;align-items:stretch;flex:1;min-height:0;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid rgba(255,255,255,0.06);overflow:hidden;">
+          <div style="width:80px;min-width:80px;flex-shrink:0;overflow:hidden;border-radius:6px 0 0 6px;">
+            <img src="{{IMAGE_FEATURE_4}}" alt="" style="width:100%;height:100%;object-fit:cover;">
+          </div>
+          <div style="flex:1;min-width:0;padding:3mm 3mm 3mm 0;display:flex;flex-direction:column;justify-content:center;">
+            <div class="clamp-2" style="font-size:12pt;font-weight:800;color:var(--accent-cyan);text-transform:uppercase;line-height:1.3;margin-bottom:1.5mm;">{{FEATURE_TITLE_4}}</div>
+            <div class="clamp-4" style="font-size:9.5pt;color:var(--text-muted);line-height:1.5;">{{FEATURE_DESC_4}}</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Brand + Body + Card (50%) -->
+    <div style="width:50%;height:100%;display:flex;flex-direction:column;padding:10mm 12mm 10mm 10mm;overflow:hidden;">
+
+      <!-- Brand header -->
+      <div style="display:flex;align-items:center;gap:4mm;margin-bottom:5mm;flex-shrink:0;">
+        <div style="width:48px;height:48px;flex-shrink:0;overflow:hidden;">
+          <img src="{{LOGO_IMAGE}}" alt="" style="width:100%;height:100%;object-fit:contain;">
+        </div>
+        <div style="line-height:1.1;">
+          <span style="font-size:28pt;font-weight:900;color:var(--text);letter-spacing:1px;">{{PRODUCT_NAME}}</span>
+          <span style="font-size:28pt;font-weight:900;color:var(--accent-gold);letter-spacing:1px;margin-left:2mm;">{{PRODUCT_EDITION}}</span>
+        </div>
+      </div>
+
+      <!-- Body text -->
+      <div style="font-size:10pt;color:var(--text-muted);line-height:1.6;margin-bottom:3mm;flex-shrink:0;">
+        {{BODY_TEXT}}
+      </div>
+      <div class="clamp-4" style="font-size:10pt;color:var(--text-muted);line-height:1.6;margin-bottom:5mm;flex-shrink:0;">
+        {{BODY_TEXT_2}}
+      </div>
+
+      <!-- Feature Card -->
+      <div style="flex:1;display:flex;flex-direction:column;background:var(--bg-card);border-radius:12px;overflow:hidden;border:1.5px solid rgba(0,183,199,0.30);box-shadow:0 4px 20px rgba(0,0,0,0.30);min-height:0;">
+
+        <!-- Card header -->
+        <div style="padding:4mm 5mm;flex-shrink:0;border-bottom:1px solid rgba(0,183,199,0.15);">
+          <div style="font-size:16pt;font-weight:800;color:var(--accent-gold);text-transform:uppercase;letter-spacing:0.5px;font-style:italic;">
+            {{CARD_TITLE}}
+          </div>
+        </div>
+
+        <!-- 2x2 grid - vertical card layout -->
+        <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:0;min-height:0;">
+
+          <!-- Cell 1: top-left -->
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5mm;overflow:hidden;padding:4mm 3mm;border-right:1px solid rgba(255,255,255,0.06);border-bottom:1px solid rgba(255,255,255,0.06);">
+            <div style="width:44px;height:44px;min-width:44px;border-radius:50%;background:linear-gradient(135deg, #1A6BA8, #0E4D7A);border:1.5px solid rgba(0,183,199,0.25);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">
+              <img src="{{ICON_CARD_1}}" alt="" style="width:22px;height:22px;object-fit:contain;">
+            </div>
+            <div class="clamp-2" style="font-size:10.5pt;font-weight:700;color:var(--accent-cyan);text-align:center;line-height:1.25;">{{FEATURE_TITLE_SMALL}}</div>
+            <div class="clamp-3" style="font-size:8.5pt;color:var(--text-muted);line-height:1.4;text-align:center;">{{FEATURE_DESC_SMALL}}</div>
+          </div>
+
+          <!-- Cell 2: top-right -->
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5mm;overflow:hidden;padding:4mm 3mm;border-bottom:1px solid rgba(255,255,255,0.06);">
+            <div style="width:44px;height:44px;min-width:44px;border-radius:50%;background:linear-gradient(135deg, #1A6BA8, #0E4D7A);border:1.5px solid rgba(0,183,199,0.25);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">
+              <img src="{{ICON_CARD_2}}" alt="" style="width:22px;height:22px;object-fit:contain;">
+            </div>
+            <div class="clamp-2" style="font-size:10.5pt;font-weight:700;color:var(--accent-cyan);text-align:center;line-height:1.25;">{{FEATURE_TITLE_SMALL_2}}</div>
+            <div class="clamp-3" style="font-size:8.5pt;color:var(--text-muted);line-height:1.4;text-align:center;">{{FEATURE_DESC_SMALL_2}}</div>
+          </div>
+
+          <!-- Cell 3: bottom-left -->
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5mm;overflow:hidden;padding:4mm 3mm;border-right:1px solid rgba(255,255,255,0.06);">
+            <div style="width:44px;height:44px;min-width:44px;border-radius:50%;background:linear-gradient(135deg, #1A6BA8, #0E4D7A);border:1.5px solid rgba(0,183,199,0.25);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">
+              <img src="{{ICON_CARD_3}}" alt="" style="width:22px;height:22px;object-fit:contain;">
+            </div>
+            <div class="clamp-2" style="font-size:10.5pt;font-weight:700;color:var(--accent-cyan);text-align:center;line-height:1.25;">{{FEATURE_TITLE_SMALL_3}}</div>
+            <div class="clamp-3" style="font-size:8.5pt;color:var(--text-muted);line-height:1.4;text-align:center;">{{FEATURE_DESC_SMALL_3}}</div>
+          </div>
+
+          <!-- Cell 4: bottom-right -->
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5mm;overflow:hidden;padding:4mm 3mm;">
+            <div style="width:44px;height:44px;min-width:44px;border-radius:50%;background:linear-gradient(135deg, #1A6BA8, #0E4D7A);border:1.5px solid rgba(0,183,199,0.25);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">
+              <img src="{{ICON_CARD_4}}" alt="" style="width:22px;height:22px;object-fit:contain;">
+            </div>
+            <div class="clamp-2" style="font-size:10.5pt;font-weight:700;color:var(--accent-cyan);text-align:center;line-height:1.25;">{{FEATURE_TITLE_SMALL_4}}</div>
+            <div class="clamp-3" style="font-size:8.5pt;color:var(--text-muted);line-height:1.4;text-align:center;">{{FEATURE_DESC_SMALL_4}}</div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

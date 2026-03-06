@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Sessions & output data
+backend/sessions/
+audio_output/
+pipeline_output/
+brochure_output/
+
+# Canva captures (generated test output)
+templates/canva_captures/
+
+# User content (private docs)
+contents/
+
+# Environment
+.env
+frontend/.env
+
+# Claude Code
+.claude/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Database
+*.db
+*.db-journal
+
+# Template library (large PDFs/images)
+templates/Library/
+templates/*.pdf
+templates/*.json
+templates/canva_captures/
+templates/generate_new/*.png
+
+# Test outputs (generated)
+tests/image_cache/
+tests/audit_screenshots/
+tests/3role_output/
+tests/assets/
+tests/*.png
+tests/*.html
+tests/*.jsonl
+tests/audit_report.json

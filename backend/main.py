@@ -1,10 +1,18 @@
+# ================= LOAD ENV =================
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass  # python-dotenv optional — env vars can be set externally
+
 # ================= IMPORT =================
-from fastapi import FastAPI, UploadFile, File, Form, BackgroundTasks
+from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from groq import Groq
+import asyncio
 import edge_tts
 import os
 import json
@@ -13,33 +21,46 @@ import subprocess
 import shutil
 import tempfile
 import time
-import threading
-from concurrent.futures import ThreadPoolExecutor, Future
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Optional, List
-from zoneinfo import ZoneInfo
 
-from pipeline import (
-    run_pipeline,
-    EDGE_VOICES as PIPELINE_VOICES,
-    GROQ_API_KEY,
-    GROQ_MODEL,
-    OUTPUT_DIR,
-    BG_DIR as PIPELINE_BG_DIR,
-    generate_audio_prompt,
-    generate_tts_audio,
-    generate_video_prompt,
-    generate_video_from_image,
-    merge_video_audio,
-    generate_youtube_metadata,
-    get_audio_duration,
-    VIDEO_FPS,
+from brochure import (
+    generate_brochure_html,
+    edit_brochure_html,
+    save_brochure,
+    render_pdf,
+    list_brochures,
+    delete_brochure,
+    list_skeleton_templates,
+    PAPER_SIZES,
+    SESSIONS_DIR,
 )
-from upload_youtube import get_authenticated_service, upload_video
-from batch_demo import find_pairs, IMAGE_EXTENSIONS
+from database import init_db, create_session, update_session, get_session
+
+# Add canva_convert/ to sys.path so lazy `from template_converter import ...` works
+import sys as _sys
+_canva_convert_dir = os.path.join(os.path.dirname(__file__), "..", "canva_convert")
+if _canva_convert_dir not in _sys.path:
+    _sys.path.insert(0, _canva_convert_dir)
+
+# Legacy alias
+BROCHURE_OUTPUT_DIR = SESSIONS_DIR
 
 # ================= INIT =================
-app = FastAPI(title="Groq + TTS + Merge API")
+app = FastAPI(title="AutoDocument API")
+
+# Initialize SQLite database on import
+init_db()
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    """Cleanup Playwright browser on shutdown."""
+    try:
+        from pdf_renderer import cleanup
+        await cleanup()
+    except Exception:
+        pass
 
 app.add_middleware(
     CORSMiddleware,
@@ -73,6 +94,23 @@ def generate_filename(ext):
 @app.get("/")
 async def root():
     return {"message": "API Running"}
+
+
+@app.get("/api/vlm/health")
+async def vlm_health():
+    """Check if local VLM server (Qwen3-VL) is running."""
+    try:
+        from vlm_client import check_vlm_health
+        health = check_vlm_health()
+        return {
+            "status": "available" if health["available"] else "unavailable",
+            "provider": health.get("provider"),
+            "model": health.get("model"),
+            "model_loaded": health.get("model_loaded", False),
+            "fallback": "gpt-5.2",
+        }
+    except Exception as e:
+        return {"status": "error", "error": str(e), "fallback": "gpt-5.2"}
 
 
 # ================= GET BACKGROUND LIST =================
@@ -173,690 +211,48 @@ async def merge_audio_video(
     return FileResponse(output_path, media_type="video/mp4", filename="merged.mp4")
 
 
-# ================= FULL PIPELINE =================
-class PipelineRequest(BaseModel):
-    description: str
-    duration: int = 5
-    voice: str = "vi-female"
-    background: Optional[str] = None
-    bg_volume: float = 0.3
-    width: int = 1280
-    height: int = 704
-    steps: int = 20
-    cfg: float = 5.0
-    audio_script: Optional[str] = None
-    video_prompt: Optional[str] = None
-    upload_youtube: bool = False
-    youtube_privacy: Optional[str] = None
 
 
-@app.post("/pipeline")
-async def run_pipeline_endpoint(
-    image: UploadFile = File(...),
-    description: str = Form(...),
-    duration: int = Form(5),
-    voice: str = Form("vi-female"),
-    background: Optional[str] = Form(None),
-    bg_volume: float = Form(0.3),
-    width: int = Form(1280),
-    height: int = Form(704),
-    steps: int = Form(20),
-    cfg: float = Form(5.0),
-    audio_script: Optional[str] = Form(None),
-    video_prompt: Optional[str] = Form(None),
-    upload_youtube: bool = Form(False),
-    youtube_privacy: Optional[str] = Form(None),
-):
+
+
+# ================= UTILS (Brochure) =================
+# (Pipeline/batch code removed)
+def _auto_detect_logo(uploaded: list[tuple[str, bytes]]) -> bytes | None:
+    """Auto-detect logo from reference images.
+
+    Heuristic: logo is typically the smallest and most square-shaped image.
+    Returns logo bytes or None.
     """
-    Run the complete pipeline:
-      1. Generate audio prompt (Groq LLM)
-      2. Generate TTS audio (Edge TTS)
-      3. Generate video prompt (Groq LLM)
-      4. Generate video from image (ComfyUI Wan2.2)
-      5. Merge video + audio (ffmpeg)
-      6. Upload to YouTube (optional)
+    from PIL import Image
+    import io
 
-    Returns the final merged video file or JSON result with YouTube URL.
-    """
-    # Save uploaded image to temp file
-    tmp_dir = tempfile.mkdtemp()
-    image_path = os.path.join(tmp_dir, image.filename)
-    with open(image_path, "wb") as f:
-        f.write(await image.read())
-
-    try:
-        result = run_pipeline(
-            image_path=image_path,
-            description=description,
-            duration_seconds=duration,
-            voice=voice,
-            background_music=background,
-            bg_volume=bg_volume,
-            width=width,
-            height=height,
-            steps=steps,
-            cfg=cfg,
-            audio_script=audio_script,
-            video_prompt_override=video_prompt,
-            upload_to_youtube=upload_youtube,
-            youtube_privacy=youtube_privacy,
-        )
-
-        final_path = result.get("final_path")
-        youtube_url = result.get("youtube_url")
-
-        if upload_youtube:
-            # Return JSON with all results including YouTube URL
-            return {
-                "status": "success" if final_path else "partial",
-                "final_path": final_path,
-                "youtube_url": youtube_url,
-                "audio_script": result.get("audio_script"),
-                "video_prompt": result.get("video_prompt"),
-                "duration": result.get("duration", 0),
-            }
-
-        if final_path and os.path.exists(final_path):
-            return FileResponse(
-                final_path,
-                media_type="video/mp4",
-                filename="pipeline_output.mp4",
-            )
-
-        return {
-            "error": "Pipeline completed but no final video was produced",
-            "details": {
-                "audio_script": result.get("audio_script"),
-                "video_prompt": result.get("video_prompt"),
-                "audio_path": result.get("audio_path"),
-                "video_path": result.get("video_path"),
-            },
-        }
-    except Exception as e:
-        return {"error": str(e)}
-    finally:
-        # Clean up temp image
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-
-
-# ================= BATCH PIPELINE =================
-# In-memory store for batch job status
-batch_jobs = {}
-
-
-def _run_batch_job(job_id: str, folder_path: str, params: dict):
-    """Background worker for batch pipeline processing."""
-    job = batch_jobs[job_id]
-    job["status"] = "running"
-    job["started_at"] = datetime.now().isoformat()
-
-    # Handle scheduled start time
-    schedule_time = params.get("schedule_time")
-    if schedule_time:
+    candidates = []
+    for name, data in uploaded:
         try:
-            # Use client timezone if provided, otherwise fall back to server local time
-            client_tz_name = params.get("client_timezone")
-            try:
-                tz = ZoneInfo(client_tz_name) if client_tz_name else None
-            except (KeyError, TypeError):
-                tz = None
+            img = Image.open(io.BytesIO(data))
+            w, h = img.size
+            aspect = min(w, h) / max(w, h)  # 1.0 = perfect square
+            area = w * h
+            # Score: prefer small + square images
+            score = aspect * 10 - (area / 500_000)
+            candidates.append((score, name, data, w, h))
+        except Exception:
+            continue
+
+    if not candidates:
+        return None
+
+    candidates.sort(key=lambda x: x[0], reverse=True)
+    best = candidates[0]
+    # Only auto-detect if image is reasonably small and square-ish
+    w, h = best[3], best[4]
+    aspect = min(w, h) / max(w, h)
+    if aspect >= 0.5 and max(w, h) < 1500:
+        return best[2]
+
+    return None
 
-            now = datetime.now(tz)
-            parts = schedule_time.strip().split(":")
-            target_hour = int(parts[0])
-            target_minute = int(parts[1]) if len(parts) > 1 else 0
 
-            target_time = now.replace(hour=target_hour, minute=target_minute, second=0, microsecond=0)
-            if target_time <= now:
-                target_time += timedelta(days=1)
-
-            wait_seconds = (target_time - now).total_seconds()
-            if wait_seconds > 0:
-                job["status"] = "scheduled"
-                job["scheduled_for"] = target_time.isoformat()
-                print(f"[BATCH {job_id}] Waiting until {target_time.strftime('%Y-%m-%d %H:%M %Z')} ({wait_seconds:.0f}s)")
-                time.sleep(wait_seconds)
-                job["status"] = "running"
-                print(f"[BATCH {job_id}] Schedule time reached, starting...")
-        except (ValueError, IndexError):
-            print(f"[BATCH {job_id}] Invalid schedule time '{schedule_time}', starting immediately")
-
-    delay_secs = params.get("delay_between", 0)
-
-    # Find pairs
-    pairs = find_pairs(folder_path)
-    if not pairs:
-        job["status"] = "failed"
-        job["error"] = "No valid image+description pairs found"
-        return
-
-    total = len(pairs)
-    job["total"] = total
-    job["results"] = []
-
-    for i, pair in enumerate(pairs, 1):
-        job["current"] = i
-        job["current_name"] = pair["name"]
-
-        print(f"[BATCH {job_id}] Processing {i}/{total}: {pair['name']}")
-
-        item_result = {"name": pair["name"], "index": i}
-
-        try:
-            result = run_pipeline(
-                image_path=pair["image"],
-                description=pair["description"],
-                duration_seconds=params.get("duration", 5),
-                voice=params.get("voice", "vi-female"),
-                background_music=params.get("background"),
-                bg_volume=params.get("bg_volume", 0.3),
-                width=params.get("width", 1280),
-                height=params.get("height", 704),
-                steps=params.get("steps", 20),
-                cfg=params.get("cfg", 5.0),
-                upload_to_youtube=params.get("upload_youtube", False),
-                youtube_privacy=params.get("youtube_privacy"),
-            )
-
-            item_result["final_path"] = result.get("final_path", "")
-            item_result["youtube_url"] = result.get("youtube_url", "")
-            item_result["duration"] = result.get("duration", 0)
-            item_result["audio_script"] = result.get("audio_script", "")
-            item_result["status"] = "success" if result.get("final_path") else "failed"
-
-        except Exception as e:
-            item_result["status"] = "error"
-            item_result["error"] = str(e)
-            print(f"[BATCH {job_id}] Error on {pair['name']}: {e}")
-
-        job["results"].append(item_result)
-
-        # Delay between items (skip after last)
-        if i < total and delay_secs > 0:
-            print(f"[BATCH {job_id}] Waiting {delay_secs}s before next item...")
-            time.sleep(delay_secs)
-
-    # Final summary
-    success = sum(1 for r in job["results"] if r.get("status") == "success")
-    failed = total - success
-    job["status"] = "completed"
-    job["completed_at"] = datetime.now().isoformat()
-    job["success_count"] = success
-    job["fail_count"] = failed
-    print(f"[BATCH {job_id}] Completed: {success}/{total} succeeded")
-
-
-@app.post("/batch-pipeline")
-async def batch_pipeline_endpoint(
-    files: List[UploadFile] = File(...),
-    duration: int = Form(5),
-    voice: str = Form("vi-female"),
-    background: Optional[str] = Form(None),
-    bg_volume: float = Form(0.3),
-    width: int = Form(1280),
-    height: int = Form(704),
-    steps: int = Form(20),
-    cfg: float = Form(5.0),
-    upload_youtube: bool = Form(False),
-    youtube_privacy: Optional[str] = Form(None),
-    schedule_time: Optional[str] = Form(None),
-    client_timezone: Optional[str] = Form(None),
-    delay_between: int = Form(0),
-):
-    """
-    Batch pipeline: Upload multiple image+txt pairs and process them automatically.
-
-    Upload files like: anh1.jpg, anh1.txt, anh2.jpg, anh2.txt, etc.
-    Each .txt file should contain the product description for the matching image.
-
-    Options:
-      - schedule_time: HH:MM format (24h) to schedule the batch start
-      - delay_between: Seconds to wait between processing each pair
-      - upload_youtube: Upload each video to YouTube
-      - youtube_privacy: public/private/unlisted
-
-    Returns a job_id for tracking progress via GET /batch-pipeline/{job_id}
-    """
-    # Generate job ID
-    job_id = uuid.uuid4().hex[:12]
-
-    # Save uploaded files to temp directory
-    tmp_dir = tempfile.mkdtemp(prefix=f"batch_{job_id}_")
-    for f in files:
-        file_path = os.path.join(tmp_dir, f.filename)
-        with open(file_path, "wb") as fp:
-            fp.write(await f.read())
-
-    # Verify pairs exist
-    pairs = find_pairs(tmp_dir)
-    if not pairs:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-        return JSONResponse(
-            status_code=400,
-            content={
-                "error": "No valid image+description pairs found",
-                "hint": "Upload image files (.jpg/.png) with matching .txt files (same name)",
-                "files_received": [f.filename for f in files],
-            },
-        )
-
-    # Initialize job tracking
-    batch_jobs[job_id] = {
-        "job_id": job_id,
-        "status": "queued",
-        "created_at": datetime.now().isoformat(),
-        "total": len(pairs),
-        "pairs": [{"name": p["name"], "description": p["description"][:100]} for p in pairs],
-        "current": 0,
-        "current_name": "",
-        "results": [],
-        "success_count": 0,
-        "fail_count": 0,
-    }
-
-    params = {
-        "duration": duration,
-        "voice": voice,
-        "background": background,
-        "bg_volume": bg_volume,
-        "width": width,
-        "height": height,
-        "steps": steps,
-        "cfg": cfg,
-        "upload_youtube": upload_youtube,
-        "youtube_privacy": youtube_privacy,
-        "schedule_time": schedule_time,
-        "client_timezone": client_timezone,
-        "delay_between": delay_between,
-    }
-
-    # Run in background thread
-    thread = threading.Thread(
-        target=_run_batch_job,
-        args=(job_id, tmp_dir, params),
-        daemon=True,
-    )
-    thread.start()
-
-    return {
-        "job_id": job_id,
-        "status": "queued",
-        "total_pairs": len(pairs),
-        "pairs": [{"name": p["name"], "description": p["description"][:100]} for p in pairs],
-        "schedule_time": schedule_time,
-        "delay_between": delay_between,
-        "track_url": f"/batch-pipeline/{job_id}",
-    }
-
-
-@app.get("/batch-pipeline/{job_id}")
-async def get_batch_status(job_id: str):
-    """
-    Get the status of a batch pipeline job.
-
-    Returns current progress, results for completed items, and YouTube URLs.
-    """
-    if job_id not in batch_jobs:
-        return JSONResponse(
-            status_code=404,
-            content={"error": f"Job '{job_id}' not found"},
-        )
-
-    return batch_jobs[job_id]
-
-
-@app.get("/batch-pipeline")
-async def list_batch_jobs():
-    """List all batch pipeline jobs and their status."""
-    jobs = []
-    for job_id, job in batch_jobs.items():
-        jobs.append({
-            "job_id": job_id,
-            "status": job.get("status"),
-            "total": job.get("total", 0),
-            "current": job.get("current", 0),
-            "success_count": job.get("success_count", 0),
-            "fail_count": job.get("fail_count", 0),
-            "created_at": job.get("created_at"),
-            "completed_at": job.get("completed_at"),
-        })
-    return {"jobs": jobs}
-
-
-# ================= BATCH PIPELINE STREAM (SSE) =================
-def _batch_sse_event(step: int, status: str, label: str, data: dict = None,
-                     image_index: int = 0, image_name: str = "", total_images: int = 0) -> str:
-    """Format a batch SSE event with image tracking info."""
-    payload = {
-        "step": step,
-        "status": status,
-        "label": label,
-        "data": data,
-        "image_index": image_index,
-        "image_name": image_name,
-        "total_images": total_images,
-    }
-    return f"data: {json.dumps(payload)}\n\n"
-
-
-@app.post("/batch-pipeline/stream")
-async def batch_pipeline_stream(
-    files: List[UploadFile] = File(...),
-    duration: int = Form(5),
-    voice: str = Form("vi-female"),
-    background: Optional[str] = Form(None),
-    bg_volume: float = Form(0.3),
-    width: int = Form(1280),
-    height: int = Form(704),
-    steps: int = Form(20),
-    cfg: float = Form(5.0),
-    upload_youtube: bool = Form(False),
-    youtube_privacy: Optional[str] = Form(None),
-    schedule_time: Optional[str] = Form(None),
-    client_timezone: Optional[str] = Form(None),
-    delay_between: int = Form(0),
-):
-    """
-    Batch pipeline with SSE streaming for real-time step-by-step progress.
-
-    Processes multiple image+txt pairs sequentially, streaming events for:
-      - Step 0: Schedule/Wait
-      - Steps 1-6: Same as single pipeline (per image)
-      - image_start / image_done events between images
-      - batch_done when all images are processed
-    """
-    # Save uploaded files to temp folder
-    tmp_dir = tempfile.mkdtemp(prefix="batch_stream_")
-    for f in files:
-        fpath = os.path.join(tmp_dir, f.filename)
-        with open(fpath, "wb") as out:
-            content = await f.read()
-            out.write(content)
-
-    pairs = find_pairs(tmp_dir)
-    total = len(pairs)
-
-    if total == 0:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-        return JSONResponse(
-            status_code=400,
-            content={"error": "No valid image+description pairs found"},
-        )
-
-    groq_c = Groq(api_key=GROQ_API_KEY)
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-
-    def evt(step, status, label, data=None, idx=0, name=""):
-        return _batch_sse_event(step, status, label, data, idx, name, total)
-
-    def event_generator():
-        results = []
-
-        try:
-            # ── Step 0: Schedule / Wait ──
-            if schedule_time:
-                try:
-                    # Use client timezone if provided, otherwise fall back to server local time
-                    try:
-                        tz = ZoneInfo(client_timezone) if client_timezone else None
-                    except (KeyError, TypeError):
-                        tz = None
-
-                    now = datetime.now(tz)
-                    parts = schedule_time.strip().split(":")
-                    target_hour = int(parts[0])
-                    target_minute = int(parts[1]) if len(parts) > 1 else 0
-                    target_time = now.replace(hour=target_hour, minute=target_minute, second=0, microsecond=0)
-                    if target_time <= now:
-                        target_time += timedelta(days=1)
-
-                    wait_seconds = (target_time - now).total_seconds()
-                    if wait_seconds > 0:
-                        yield evt(0, "schedule_wait", "Waiting for schedule", {
-                            "scheduled_for": target_time.isoformat(),
-                            "remaining_seconds": int(wait_seconds),
-                        })
-                        # Wait with periodic ticks
-                        while True:
-                            remaining = (target_time - datetime.now(tz)).total_seconds()
-                            if remaining <= 0:
-                                break
-                            sleep_time = min(10, remaining)
-                            time.sleep(sleep_time)
-                            remaining = (target_time - datetime.now(tz)).total_seconds()
-                            if remaining > 0:
-                                yield evt(0, "schedule_tick", "Waiting for schedule", {
-                                    "remaining_seconds": int(remaining),
-                                })
-                except (ValueError, IndexError):
-                    pass  # Invalid schedule time, start immediately
-
-            yield evt(0, "completed", "Schedule Ready", {"message": "Starting batch processing"})
-
-            # ── Process each image ──
-            for i, pair in enumerate(pairs, 1):
-                pair_name = pair["name"]
-                image_path = pair["image"]
-                description_text = pair["description"]
-
-                yield evt(0, "image_start", f"Starting image {i}/{total}", {
-                    "image_name": pair_name,
-                }, idx=i, name=pair_name)
-
-                item_result = {"index": i, "name": pair_name, "status": "processing"}
-
-                try:
-                    # ── Step 1: Generate Audio Script ──
-                    yield evt(1, "running", "Generate Audio Script", None, i, pair_name)
-                    script = generate_audio_prompt(
-                        groq_client=groq_c,
-                        description=description_text,
-                        duration_seconds=duration,
-                        voice=voice,
-                    )
-                    yield evt(1, "completed", "Generate Audio Script", {"script": script}, i, pair_name)
-
-                    # ── Step 2: Generate TTS Audio ──
-                    yield evt(2, "running", "Generate TTS Audio", None, i, pair_name)
-                    audio_path = generate_tts_audio(
-                        text=script,
-                        voice=voice,
-                        output_dir=OUTPUT_DIR,
-                    )
-                    if not audio_path:
-                        yield evt(2, "error", "Generate TTS Audio", {"error": "Audio generation failed"}, i, pair_name)
-                        item_result["status"] = "error"
-                        item_result["error"] = "Audio generation failed"
-                        results.append(item_result)
-                        yield evt(0, "image_done", f"Image {i} failed", {"result": item_result}, i, pair_name)
-                        continue
-                    audio_dur = get_audio_duration(audio_path)
-                    yield evt(2, "completed", "Generate TTS Audio", {
-                        "audio_path": audio_path,
-                        "duration": round(audio_dur, 1),
-                    }, i, pair_name)
-
-                    # ── Step 3: Generate Video Prompt ──
-                    yield evt(3, "running", "Generate Video Prompt", None, i, pair_name)
-                    v_prompt = generate_video_prompt(
-                        groq_client=groq_c,
-                        description=description_text,
-                        duration_seconds=duration,
-                    )
-                    yield evt(3, "completed", "Generate Video Prompt", {"prompt": v_prompt}, i, pair_name)
-
-                    # ── Step 4: Generate Video (with SSE heartbeats to prevent timeout) ──
-                    yield evt(4, "running", "Generate Video", None, i, pair_name)
-
-                    # Run video generation in a thread so we can yield heartbeat events
-                    video_result = [None]
-                    video_error = [None]
-
-                    def _run_video_gen():
-                        try:
-                            video_result[0] = generate_video_from_image(
-                                image_path=image_path,
-                                video_prompt=v_prompt,
-                                duration_seconds=duration,
-                                width=width,
-                                height=height,
-                                steps=steps,
-                                cfg=cfg,
-                                output_dir=OUTPUT_DIR,
-                                timeout=600,
-                            )
-                        except Exception as exc:
-                            video_error[0] = str(exc)
-
-                    video_thread = threading.Thread(target=_run_video_gen, daemon=True)
-                    video_thread.start()
-
-                    # Send heartbeat events every 15s while video generates
-                    elapsed = 0
-                    while video_thread.is_alive():
-                        video_thread.join(timeout=15)
-                        elapsed += 15
-                        if video_thread.is_alive():
-                            yield evt(4, "running", "Generate Video", {
-                                "heartbeat": True,
-                                "elapsed_seconds": elapsed,
-                                "message": f"Generating video... ({elapsed}s elapsed)",
-                            }, i, pair_name)
-
-                    video_path = video_result[0]
-                    if video_error[0]:
-                        yield evt(4, "error", "Generate Video", {"error": video_error[0]}, i, pair_name)
-                        item_result["status"] = "error"
-                        item_result["error"] = video_error[0]
-                        results.append(item_result)
-                        yield evt(0, "image_done", f"Image {i} failed", {"result": item_result}, i, pair_name)
-                        continue
-                    if not video_path:
-                        yield evt(4, "error", "Generate Video", {"error": "Video generation failed"}, i, pair_name)
-                        item_result["status"] = "error"
-                        item_result["error"] = "Video generation failed"
-                        results.append(item_result)
-                        yield evt(0, "image_done", f"Image {i} failed", {"result": item_result}, i, pair_name)
-                        continue
-                    yield evt(4, "completed", "Generate Video", {"video_path": video_path}, i, pair_name)
-
-                    # ── Step 5: Merge Video + Audio ──
-                    yield evt(5, "running", "Merge Video + Audio", None, i, pair_name)
-                    bg_path = None
-                    if background:
-                        bg_path = os.path.join(PIPELINE_BG_DIR, background)
-                        if not os.path.exists(bg_path):
-                            bg_path = background if os.path.exists(background) else None
-
-                    final_path = merge_video_audio(
-                        video_path=video_path,
-                        audio_path=audio_path,
-                        background_music=bg_path,
-                        bg_volume=bg_volume,
-                        output_dir=OUTPUT_DIR,
-                    )
-                    if not final_path:
-                        yield evt(5, "error", "Merge Video + Audio", {"error": "Merge failed"}, i, pair_name)
-                        item_result["status"] = "error"
-                        item_result["error"] = "Merge failed"
-                        results.append(item_result)
-                        yield evt(0, "image_done", f"Image {i} failed", {"result": item_result}, i, pair_name)
-                        continue
-                    final_dur = get_audio_duration(final_path) if final_path else 0.0
-                    yield evt(5, "completed", "Merge Video + Audio", {
-                        "final_path": final_path,
-                        "duration": round(final_dur, 1),
-                    }, i, pair_name)
-
-                    # ── Step 6: YouTube Upload ──
-                    if upload_youtube and final_path:
-                        yield evt(6, "running", "Upload to YouTube", None, i, pair_name)
-                        try:
-                            metadata = generate_youtube_metadata(
-                                groq_client=groq_c,
-                                description=description_text,
-                                audio_script=script,
-                                video_prompt=v_prompt,
-                            )
-                            yt_title = metadata.get("title", description_text)
-                            yt_desc = metadata.get("description", f"Auto-generated video: {description_text}")
-                            yt_tags = metadata.get("tags", ["automation", "AI", "video"])
-
-                            youtube = get_authenticated_service()
-                            video_url = upload_video(
-                                youtube=youtube,
-                                file_path=final_path,
-                                title=yt_title,
-                                description=yt_desc,
-                                tags=yt_tags,
-                                privacy_status=youtube_privacy,
-                            )
-                            item_result["youtube_url"] = video_url
-                            yield evt(6, "completed", "Upload to YouTube", {
-                                "youtube_url": video_url,
-                                "title": yt_title,
-                            }, i, pair_name)
-                        except Exception as e:
-                            yield evt(6, "error", "Upload to YouTube", {"error": str(e)}, i, pair_name)
-                    else:
-                        yield evt(6, "skipped", "Upload to YouTube", None, i, pair_name)
-
-                    # Image completed successfully
-                    item_result["status"] = "success"
-                    item_result["final_path"] = final_path
-                    item_result["audio_script"] = script
-                    item_result["duration"] = round(final_dur, 1)
-
-                except Exception as e:
-                    item_result["status"] = "error"
-                    item_result["error"] = str(e)
-                    yield evt(0, "image_error", f"Image {i} error", {"error": str(e)}, i, pair_name)
-
-                results.append(item_result)
-                yield evt(0, "image_done", f"Image {i}/{total} complete", {
-                    "result": item_result,
-                }, idx=i, name=pair_name)
-
-                # Delay between images (skip after last)
-                if i < total and delay_between > 0:
-                    yield evt(0, "delay_wait", f"Waiting {delay_between}s before next image", {
-                        "delay_seconds": delay_between,
-                    }, idx=i, name=pair_name)
-                    time.sleep(delay_between)
-
-            # ── Batch Done ──
-            success_count = sum(1 for r in results if r.get("status") == "success")
-            fail_count = total - success_count
-            yield evt(0, "batch_done", "Batch Complete", {
-                "success_count": success_count,
-                "fail_count": fail_count,
-                "results": results,
-            })
-
-        except Exception as e:
-            yield evt(0, "batch_error", "Batch Error", {"error": str(e)})
-        finally:
-            shutil.rmtree(tmp_dir, ignore_errors=True)
-
-    return StreamingResponse(
-        event_generator(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-            "X-Accel-Buffering": "no",
-        },
-    )
-
-
-# ================= VOICES =================
-@app.get("/voices")
-async def get_voices():
-    """List available TTS voices."""
-    return {"voices": list(EDGE_VOICES.keys())}
-
-
-# ================= PIPELINE STREAM (SSE) =================
 def _sse_event(step: int, status: str, label: str, data: dict = None) -> str:
     """Format a Server-Sent Event message."""
     payload = {
@@ -868,584 +264,10 @@ def _sse_event(step: int, status: str, label: str, data: dict = None) -> str:
     return f"data: {json.dumps(payload)}\n\n"
 
 
-@app.post("/pipeline/stream")
-async def run_pipeline_stream(
-    image: UploadFile = File(...),
-    description: str = Form(...),
-    duration: int = Form(5),
-    voice: str = Form("vi-female"),
-    background: Optional[str] = Form(None),
-    bg_volume: float = Form(0.3),
-    width: int = Form(1280),
-    height: int = Form(704),
-    steps: int = Form(20),
-    cfg: float = Form(5.0),
-    audio_script: Optional[str] = Form(None),
-    video_prompt: Optional[str] = Form(None),
-    upload_youtube: bool = Form(False),
-    youtube_privacy: Optional[str] = Form(None),
-):
-    """
-    Run the pipeline with Server-Sent Events for real-time step progress.
-
-    Streams SSE events for each of the 6 pipeline steps:
-      1. Generate Audio Script (Groq LLM)
-      2. Generate TTS Audio (Edge TTS)
-      3. Generate Video Prompt (Groq LLM)
-      4. Generate Video (ComfyUI Wan2.2)
-      5. Merge Video + Audio (ffmpeg)
-      6. Upload to YouTube (optional)
-    """
-    # Save uploaded image to temp file
-    tmp_dir = tempfile.mkdtemp()
-    image_path = os.path.join(tmp_dir, image.filename)
-    with open(image_path, "wb") as f:
-        f.write(await image.read())
-
-    groq_c = Groq(api_key=GROQ_API_KEY)
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-
-    def event_generator():
-        result = {
-            "audio_script": None,
-            "audio_path": None,
-            "video_prompt": None,
-            "video_path": None,
-            "final_path": None,
-            "duration": 0.0,
-            "youtube_url": None,
-        }
-
-        try:
-            # ── Step 1: Generate Audio Script ──
-            yield _sse_event(1, "running", "Generate Audio Script")
-            if audio_script:
-                script = audio_script
-            else:
-                script = generate_audio_prompt(
-                    groq_client=groq_c,
-                    description=description,
-                    duration_seconds=duration,
-                    voice=voice,
-                )
-            result["audio_script"] = script
-            yield _sse_event(1, "completed", "Generate Audio Script", {"script": script})
-
-            # ── Step 2: Generate TTS Audio ──
-            yield _sse_event(2, "running", "Generate TTS Audio")
-            audio_path = generate_tts_audio(
-                text=script,
-                voice=voice,
-                output_dir=OUTPUT_DIR,
-            )
-            result["audio_path"] = audio_path
-            if not audio_path:
-                yield _sse_event(2, "error", "Generate TTS Audio", {"error": "Audio generation failed"})
-                yield _sse_event(0, "error", "Pipeline Failed", {"error": "Audio generation failed"})
-                return
-            audio_dur = get_audio_duration(audio_path)
-            yield _sse_event(2, "completed", "Generate TTS Audio", {
-                "audio_path": audio_path,
-                "duration": round(audio_dur, 1),
-            })
-
-            # ── Step 3: Generate Video Prompt ──
-            yield _sse_event(3, "running", "Generate Video Prompt")
-            if video_prompt:
-                v_prompt = video_prompt
-            else:
-                v_prompt = generate_video_prompt(
-                    groq_client=groq_c,
-                    description=description,
-                    duration_seconds=duration,
-                )
-            result["video_prompt"] = v_prompt
-            yield _sse_event(3, "completed", "Generate Video Prompt", {"prompt": v_prompt})
-
-            # ── Step 4: Generate Video (with SSE heartbeats to prevent timeout) ──
-            yield _sse_event(4, "running", "Generate Video")
-
-            # Run video generation in a thread so we can yield heartbeat events
-            video_gen_result = [None]
-            video_gen_error = [None]
-
-            def _run_single_video_gen():
-                try:
-                    video_gen_result[0] = generate_video_from_image(
-                        image_path=image_path,
-                        video_prompt=v_prompt,
-                        duration_seconds=duration,
-                        width=width,
-                        height=height,
-                        steps=steps,
-                        cfg=cfg,
-                        output_dir=OUTPUT_DIR,
-                        timeout=600,
-                    )
-                except Exception as exc:
-                    video_gen_error[0] = str(exc)
-
-            vt = threading.Thread(target=_run_single_video_gen, daemon=True)
-            vt.start()
-
-            # Send heartbeat events every 15s while video generates
-            vt_elapsed = 0
-            while vt.is_alive():
-                vt.join(timeout=15)
-                vt_elapsed += 15
-                if vt.is_alive():
-                    yield _sse_event(4, "running", "Generate Video", {
-                        "heartbeat": True,
-                        "elapsed_seconds": vt_elapsed,
-                        "message": f"Generating video... ({vt_elapsed}s elapsed)",
-                    })
-
-            video_path = video_gen_result[0]
-            result["video_path"] = video_path
-            if video_gen_error[0]:
-                yield _sse_event(4, "error", "Generate Video", {"error": video_gen_error[0]})
-                yield _sse_event(0, "error", "Pipeline Failed", {"error": video_gen_error[0]})
-                return
-            if not video_path:
-                yield _sse_event(4, "error", "Generate Video", {"error": "Video generation failed"})
-                yield _sse_event(0, "error", "Pipeline Failed", {"error": "Video generation failed"})
-                return
-            yield _sse_event(4, "completed", "Generate Video", {"video_path": video_path})
-
-            # ── Step 5: Merge Video + Audio ──
-            yield _sse_event(5, "running", "Merge Video + Audio")
-            bg_path = None
-            if background:
-                bg_path = os.path.join(PIPELINE_BG_DIR, background)
-                if not os.path.exists(bg_path):
-                    if os.path.exists(background):
-                        bg_path = background
-                    else:
-                        bg_path = None
-
-            final_path = merge_video_audio(
-                video_path=video_path,
-                audio_path=audio_path,
-                background_music=bg_path,
-                bg_volume=bg_volume,
-                output_dir=OUTPUT_DIR,
-            )
-            result["final_path"] = final_path
-            result["duration"] = get_audio_duration(final_path) if final_path else 0.0
-            if not final_path:
-                yield _sse_event(5, "error", "Merge Video + Audio", {"error": "Merge failed"})
-                yield _sse_event(0, "error", "Pipeline Failed", {"error": "Merge failed"})
-                return
-            yield _sse_event(5, "completed", "Merge Video + Audio", {
-                "final_path": final_path,
-                "duration": round(result["duration"], 1),
-            })
-
-            # ── Step 6: Upload to YouTube (optional) ──
-            if upload_youtube and final_path:
-                yield _sse_event(6, "running", "Upload to YouTube")
-                try:
-                    metadata = generate_youtube_metadata(
-                        groq_client=groq_c,
-                        description=description,
-                        audio_script=script,
-                        video_prompt=v_prompt,
-                    )
-                    yt_title = metadata.get("title", description)
-                    yt_desc = metadata.get("description", f"Auto-generated video: {description}")
-                    yt_tags = metadata.get("tags", ["automation", "AI", "video"])
-
-                    youtube = get_authenticated_service()
-                    video_url = upload_video(
-                        youtube=youtube,
-                        file_path=final_path,
-                        title=yt_title,
-                        description=yt_desc,
-                        tags=yt_tags,
-                        privacy_status=youtube_privacy,
-                    )
-                    result["youtube_url"] = video_url
-                    yield _sse_event(6, "completed", "Upload to YouTube", {
-                        "youtube_url": video_url,
-                        "title": yt_title,
-                    })
-                except Exception as e:
-                    yield _sse_event(6, "error", "Upload to YouTube", {"error": str(e)})
-            else:
-                yield _sse_event(6, "skipped", "Upload to YouTube", None)
-
-            # ── Done ──
-            yield _sse_event(0, "done", "Pipeline Complete", {
-                "final_path": result["final_path"],
-                "audio_path": result["audio_path"],
-                "video_path": result["video_path"],
-                "youtube_url": result.get("youtube_url"),
-                "audio_script": result["audio_script"],
-                "video_prompt": result["video_prompt"],
-                "duration": round(result.get("duration", 0), 1),
-            })
-
-        except Exception as e:
-            yield _sse_event(0, "error", "Pipeline Error", {"error": str(e)})
-        finally:
-            shutil.rmtree(tmp_dir, ignore_errors=True)
-
-    return StreamingResponse(
-        event_generator(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-            "X-Accel-Buffering": "no",
-        },
-    )
-
-
-# ================= PIPELINE SESSIONS (Step-by-Step) =================
-pipeline_sessions = {}
-
-
-@app.post("/pipeline/session")
-async def create_pipeline_session(
-    image: UploadFile = File(...),
-    description: str = Form(...),
-    duration: int = Form(5),
-    voice: str = Form("vi-female"),
-    background: Optional[str] = Form(None),
-    bg_volume: float = Form(0.3),
-    width: int = Form(1280),
-    height: int = Form(704),
-    steps: int = Form(20),
-    cfg: float = Form(5.0),
-    audio_script: Optional[str] = Form(None),
-    video_prompt: Optional[str] = Form(None),
-    upload_youtube: bool = Form(False),
-    youtube_privacy: Optional[str] = Form(None),
-):
-    """Create a pipeline session for step-by-step manual execution."""
-    session_id = uuid.uuid4().hex[:12]
-    tmp_dir = tempfile.mkdtemp(prefix=f"session_{session_id}_")
-    image_path = os.path.join(tmp_dir, image.filename)
-    with open(image_path, "wb") as f:
-        f.write(await image.read())
-
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-
-    pipeline_sessions[session_id] = {
-        "session_id": session_id,
-        "status": "created",
-        "image_path": image_path,
-        "tmp_dir": tmp_dir,
-        "config": {
-            "description": description,
-            "duration": duration,
-            "voice": voice,
-            "background": background,
-            "bg_volume": bg_volume,
-            "width": width,
-            "height": height,
-            "steps": steps,
-            "cfg": cfg,
-            "audio_script": audio_script,
-            "video_prompt": video_prompt,
-            "upload_youtube": upload_youtube,
-            "youtube_privacy": youtube_privacy,
-        },
-        "current_step": 0,
-        "step_results": {
-            1: {"status": "idle", "data": None},
-            2: {"status": "idle", "data": None},
-            3: {"status": "idle", "data": None},
-            4: {"status": "idle", "data": None},
-            5: {"status": "idle", "data": None},
-            6: {"status": "idle", "data": None},
-        },
-        "created_at": datetime.now().isoformat(),
-    }
-
-    return {
-        "session_id": session_id,
-        "status": "created",
-        "current_step": 0,
-        "steps": {
-            str(k): v for k, v in pipeline_sessions[session_id]["step_results"].items()
-        },
-    }
-
-
-@app.get("/pipeline/session/{session_id}")
-async def get_pipeline_session(session_id: str):
-    """Get the current state of a pipeline session."""
-    if session_id not in pipeline_sessions:
-        return JSONResponse(status_code=404, content={"error": "Session not found"})
-    sess = pipeline_sessions[session_id]
-    return {
-        "session_id": sess["session_id"],
-        "status": sess["status"],
-        "current_step": sess["current_step"],
-        "steps": {str(k): v for k, v in sess["step_results"].items()},
-        "created_at": sess["created_at"],
-    }
-
-
-@app.delete("/pipeline/session/{session_id}")
-async def delete_pipeline_session(session_id: str):
-    """Delete/cancel a pipeline session."""
-    if session_id not in pipeline_sessions:
-        return JSONResponse(status_code=404, content={"error": "Session not found"})
-    sess = pipeline_sessions.pop(session_id)
-    shutil.rmtree(sess.get("tmp_dir", ""), ignore_errors=True)
-    return {"status": "deleted", "session_id": session_id}
-
-
-@app.post("/pipeline/session/{session_id}/step/{step_num}")
-async def execute_session_step(session_id: str, step_num: int):
-    """
-    Execute a single pipeline step in a session.
-    Returns SSE stream for real-time progress of that single step.
-    """
-    if session_id not in pipeline_sessions:
-        return JSONResponse(status_code=404, content={"error": "Session not found"})
-
-    sess = pipeline_sessions[session_id]
-
-    if step_num < 1 or step_num > 6:
-        return JSONResponse(status_code=400, content={"error": "Step must be 1-6"})
-
-    # Validate prerequisites
-    if step_num > 1 and sess["step_results"][step_num - 1]["status"] != "completed":
-        return JSONResponse(
-            status_code=400,
-            content={"error": f"Step {step_num - 1} must be completed first"},
-        )
-
-    if sess["step_results"][step_num]["status"] == "completed":
-        return JSONResponse(
-            status_code=400,
-            content={"error": f"Step {step_num} already completed"},
-        )
-
-    config = sess["config"]
-    image_path = sess["image_path"]
-    groq_c = Groq(api_key=GROQ_API_KEY)
-
-    def step_generator():
-        try:
-            sess["status"] = "running"
-            sess["step_results"][step_num]["status"] = "running"
-
-            if step_num == 1:
-                yield _sse_event(1, "running", "Generate Audio Script")
-                if config.get("audio_script"):
-                    script = config["audio_script"]
-                else:
-                    script = generate_audio_prompt(
-                        groq_client=groq_c,
-                        description=config["description"],
-                        duration_seconds=config["duration"],
-                        voice=config["voice"],
-                    )
-                sess["step_results"][1]["status"] = "completed"
-                sess["step_results"][1]["data"] = {"script": script}
-                sess["current_step"] = 1
-                yield _sse_event(1, "completed", "Generate Audio Script", {"script": script})
-
-            elif step_num == 2:
-                yield _sse_event(2, "running", "Generate TTS Audio")
-                script = sess["step_results"][1]["data"]["script"]
-                audio_path = generate_tts_audio(
-                    text=script,
-                    voice=config["voice"],
-                    output_dir=OUTPUT_DIR,
-                )
-                if not audio_path:
-                    sess["step_results"][2]["status"] = "error"
-                    sess["step_results"][2]["data"] = {"error": "Audio generation failed"}
-                    yield _sse_event(2, "error", "Generate TTS Audio", {"error": "Audio generation failed"})
-                    return
-                audio_dur = get_audio_duration(audio_path)
-                sess["step_results"][2]["status"] = "completed"
-                sess["step_results"][2]["data"] = {"audio_path": audio_path, "duration": round(audio_dur, 1)}
-                sess["current_step"] = 2
-                yield _sse_event(2, "completed", "Generate TTS Audio", {
-                    "audio_path": audio_path,
-                    "duration": round(audio_dur, 1),
-                })
-
-            elif step_num == 3:
-                yield _sse_event(3, "running", "Generate Video Prompt")
-                if config.get("video_prompt"):
-                    v_prompt = config["video_prompt"]
-                else:
-                    v_prompt = generate_video_prompt(
-                        groq_client=groq_c,
-                        description=config["description"],
-                        duration_seconds=config["duration"],
-                    )
-                sess["step_results"][3]["status"] = "completed"
-                sess["step_results"][3]["data"] = {"prompt": v_prompt}
-                sess["current_step"] = 3
-                yield _sse_event(3, "completed", "Generate Video Prompt", {"prompt": v_prompt})
-
-            elif step_num == 4:
-                yield _sse_event(4, "running", "Generate Video")
-                v_prompt = sess["step_results"][3]["data"]["prompt"]
-
-                # Run video generation in a thread with heartbeat to prevent timeout
-                step4_result = [None]
-                step4_error = [None]
-
-                def _run_step4_video_gen():
-                    try:
-                        step4_result[0] = generate_video_from_image(
-                            image_path=image_path,
-                            video_prompt=v_prompt,
-                            duration_seconds=config["duration"],
-                            width=config["width"],
-                            height=config["height"],
-                            steps=config["steps"],
-                            cfg=config["cfg"],
-                            output_dir=OUTPUT_DIR,
-                            timeout=600,
-                        )
-                    except Exception as exc:
-                        step4_error[0] = str(exc)
-
-                s4t = threading.Thread(target=_run_step4_video_gen, daemon=True)
-                s4t.start()
-
-                s4_elapsed = 0
-                while s4t.is_alive():
-                    s4t.join(timeout=15)
-                    s4_elapsed += 15
-                    if s4t.is_alive():
-                        yield _sse_event(4, "running", "Generate Video", {
-                            "heartbeat": True,
-                            "elapsed_seconds": s4_elapsed,
-                            "message": f"Generating video... ({s4_elapsed}s elapsed)",
-                        })
-
-                video_path = step4_result[0]
-                if step4_error[0]:
-                    sess["step_results"][4]["status"] = "error"
-                    sess["step_results"][4]["data"] = {"error": step4_error[0]}
-                    yield _sse_event(4, "error", "Generate Video", {"error": step4_error[0]})
-                    return
-                if not video_path:
-                    sess["step_results"][4]["status"] = "error"
-                    sess["step_results"][4]["data"] = {"error": "Video generation failed"}
-                    yield _sse_event(4, "error", "Generate Video", {"error": "Video generation failed"})
-                    return
-                sess["step_results"][4]["status"] = "completed"
-                sess["step_results"][4]["data"] = {"video_path": video_path}
-                sess["current_step"] = 4
-                yield _sse_event(4, "completed", "Generate Video", {"video_path": video_path})
-
-            elif step_num == 5:
-                yield _sse_event(5, "running", "Merge Video + Audio")
-                audio_path = sess["step_results"][2]["data"]["audio_path"]
-                video_path = sess["step_results"][4]["data"]["video_path"]
-                bg_path = None
-                if config.get("background"):
-                    bg_path = os.path.join(PIPELINE_BG_DIR, config["background"])
-                    if not os.path.exists(bg_path):
-                        bg_path = config["background"] if os.path.exists(config["background"]) else None
-
-                final_path = merge_video_audio(
-                    video_path=video_path,
-                    audio_path=audio_path,
-                    background_music=bg_path,
-                    bg_volume=config["bg_volume"],
-                    output_dir=OUTPUT_DIR,
-                )
-                if not final_path:
-                    sess["step_results"][5]["status"] = "error"
-                    sess["step_results"][5]["data"] = {"error": "Merge failed"}
-                    yield _sse_event(5, "error", "Merge Video + Audio", {"error": "Merge failed"})
-                    return
-                final_dur = get_audio_duration(final_path)
-                sess["step_results"][5]["status"] = "completed"
-                sess["step_results"][5]["data"] = {"final_path": final_path, "duration": round(final_dur, 1)}
-                sess["current_step"] = 5
-                yield _sse_event(5, "completed", "Merge Video + Audio", {
-                    "final_path": final_path,
-                    "duration": round(final_dur, 1),
-                })
-
-            elif step_num == 6:
-                if not config.get("upload_youtube"):
-                    sess["step_results"][6]["status"] = "skipped"
-                    sess["step_results"][6]["data"] = None
-                    sess["current_step"] = 6
-                    sess["status"] = "completed"
-                    yield _sse_event(6, "skipped", "Upload to YouTube")
-                    return
-
-                yield _sse_event(6, "running", "Upload to YouTube")
-                final_path = sess["step_results"][5]["data"]["final_path"]
-                script = sess["step_results"][1]["data"]["script"]
-                v_prompt = sess["step_results"][3]["data"]["prompt"]
-                try:
-                    metadata = generate_youtube_metadata(
-                        groq_client=groq_c,
-                        description=config["description"],
-                        audio_script=script,
-                        video_prompt=v_prompt,
-                    )
-                    yt_title = metadata.get("title", config["description"])
-                    yt_desc = metadata.get("description", f"Auto-generated video: {config['description']}")
-                    yt_tags = metadata.get("tags", ["automation", "AI", "video"])
-
-                    youtube = get_authenticated_service()
-                    video_url = upload_video(
-                        youtube=youtube,
-                        file_path=final_path,
-                        title=yt_title,
-                        description=yt_desc,
-                        tags=yt_tags,
-                        privacy_status=config.get("youtube_privacy"),
-                    )
-                    sess["step_results"][6]["status"] = "completed"
-                    sess["step_results"][6]["data"] = {"youtube_url": video_url, "title": yt_title}
-                    sess["current_step"] = 6
-                    yield _sse_event(6, "completed", "Upload to YouTube", {
-                        "youtube_url": video_url,
-                        "title": yt_title,
-                    })
-                except Exception as e:
-                    sess["step_results"][6]["status"] = "error"
-                    sess["step_results"][6]["data"] = {"error": str(e)}
-                    yield _sse_event(6, "error", "Upload to YouTube", {"error": str(e)})
-
-            # Check if all steps are done
-            all_done = all(
-                sess["step_results"][s]["status"] in ("completed", "skipped")
-                for s in range(1, 7)
-            )
-            if all_done:
-                sess["status"] = "completed"
-            else:
-                sess["status"] = "paused"
-
-        except Exception as e:
-            sess["step_results"][step_num]["status"] = "error"
-            sess["step_results"][step_num]["data"] = {"error": str(e)}
-            sess["status"] = "error"
-            yield _sse_event(step_num, "error", f"Step {step_num} Error", {"error": str(e)})
-
-    return StreamingResponse(
-        step_generator(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-            "X-Accel-Buffering": "no",
-        },
-    )
 
 
 # ================= SERVE FILES =================
-ALLOWED_DIRS = ["pipeline_output", "audio_output", "music", "images"]
+ALLOWED_DIRS = ["pipeline_output", "audio_output", "music", "images", "brochure_output"]
 
 @app.get("/file")
 async def serve_file(path: str):
@@ -1473,13 +295,1143 @@ async def serve_file(path: str):
         ".jpeg": "image/jpeg",
         ".png": "image/png",
         ".webp": "image/webp",
+        ".html": "text/html",
+        ".pdf": "application/pdf",
     }
     media_type = media_types.get(ext, "application/octet-stream")
 
     return FileResponse(normalized, media_type=media_type)
 
 
+# ================= BROCHURE =================
+
+@app.post("/brochure/generate")
+async def generate_brochure_stream(
+    images: List[UploadFile] = File(default=[]),
+    content_file: Optional[UploadFile] = File(None),
+    logo: Optional[UploadFile] = File(None),
+    description: str = Form(...),
+    paper_size: str = Form("a4-portrait"),
+    width_mm: Optional[int] = Form(None),
+    height_mm: Optional[int] = Form(None),
+    language: str = Form("en"),
+    provider: str = Form("openai"),
+    api_key: Optional[str] = Form(None),
+    model: Optional[str] = Form(None),
+    template_id: Optional[int] = Form(None),
+    template_style: str = Form("Style 1"),
+):
+    """Generate an HTML brochure with SSE progress streaming.
+
+    content_file: optional .docx/.txt/.md — text extracted inside the pipeline (not on upload).
+    """
+
+    # IMPORTANT: Read uploaded files BEFORE entering the async generator,
+    # because request body is consumed before StreamingResponse starts iterating.
+    uploaded = []
+    for img in images:
+        data = await img.read()
+        uploaded.append((img.filename, data))
+
+    # Read content file bytes (if any) before generator
+    content_file_data = None
+    content_file_name = None
+    if content_file and content_file.filename:
+        content_file_data = await content_file.read()
+        content_file_name = content_file.filename
+
+    # Read logo bytes (if any) before generator
+    logo_bytes = None
+    if logo and logo.filename:
+        logo_bytes = await logo.read()
+
+    # Auto-detect logo from reference images if no explicit logo uploaded
+    if not logo_bytes and uploaded and template_id is not None:
+        logo_bytes = _auto_detect_logo(uploaded)
+
+    async def event_generator():
+        import time as _time
+        gen_start = _time.monotonic()
+
+        try:
+            # Step 1: Extract content from file (if uploaded)
+            final_description = description
+            if content_file_data and content_file_name:
+                yield _sse_event(1, "running", f"Extracting text from {content_file_name}")
+
+                from brochure import summarize_content_for_brochure, SUMMARIZE_THRESHOLD
+                import io
+
+                file_ext = os.path.splitext(content_file_name)[1].lower()
+                extracted_text = ""
+
+                if file_ext == ".docx":
+                    import docx
+                    doc = docx.Document(io.BytesIO(content_file_data))
+                    paragraphs = [p.text for p in doc.paragraphs if p.text.strip()]
+                    table_rows = []
+                    for table in doc.tables:
+                        for row in table.rows:
+                            cells = [cell.text.strip() for cell in row.cells if cell.text.strip()]
+                            if cells:
+                                table_rows.append(" | ".join(cells))
+                    extracted_text = "\n".join(paragraphs)
+                    if table_rows:
+                        extracted_text += "\n\n" + "\n".join(table_rows)
+                elif file_ext in (".txt", ".md"):
+                    extracted_text = content_file_data.decode("utf-8", errors="replace")
+
+                # Auto-summarize if long
+                if len(extracted_text.strip()) >= SUMMARIZE_THRESHOLD:
+                    yield _sse_event(1, "running", "Summarizing content...")
+                    summary = summarize_content_for_brochure(extracted_text, language)
+                    extracted_text = summary or extracted_text
+
+                # Build final description: file content + user instructions
+                parts = []
+                parts.append("=== BROCHURE CONTENT (use this as the actual text content) ===")
+                parts.append(extracted_text.strip())
+                parts.append("=== END BROCHURE CONTENT ===")
+                if description and description != "(content from uploaded file)":
+                    parts.append("")
+                    parts.append("=== USER INSTRUCTIONS (follow these, do NOT put as content) ===")
+                    parts.append(description.strip())
+                    parts.append("=== END USER INSTRUCTIONS ===")
+                final_description = "\n".join(parts)
+
+                yield _sse_event(1, "completed", f"Extracted {len(extracted_text.split())} words")
+            else:
+                yield _sse_event(1, "completed", "No content file", {"skipped": True})
+
+            # Step 2: Prepare reference images
+            yield _sse_event(2, "running", "Preparing reference images")
+
+            brochure_id = f"{uuid.uuid4().hex[:12]}_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+            brochure_dir = os.path.join(BROCHURE_OUTPUT_DIR, brochure_id)
+            os.makedirs(brochure_dir, exist_ok=True)
+
+            # Create session in SQLite
+            create_session(brochure_id, {
+                "description": final_description[:500],
+                "paper_size": paper_size,
+                "width_mm": width_mm,
+                "height_mm": height_mm,
+                "language": language,
+                "provider": provider,
+                "model": model,
+                "image_count": len(uploaded),
+            })
+
+            # Save reference images
+            reference_images = []
+            if uploaded:
+                images_dir = os.path.join(brochure_dir, "images")
+                os.makedirs(images_dir, exist_ok=True)
+                for i, (orig_name, data) in enumerate(uploaded):
+                    ext = os.path.splitext(orig_name)[1] or ".jpg"
+                    fname = f"ref_{i}{ext}"
+                    img_path = os.path.join(images_dir, fname)
+                    with open(img_path, "wb") as f:
+                        f.write(data)
+                    reference_images.append((fname, data))
+
+            yield _sse_event(2, "completed", "Images ready", {
+                "ref_image_count": len(reference_images),
+                "brochure_id": brochure_id,
+            })
+
+            # Steps 3-7: 3-Role parallel architecture with real-time SSE progress
+            phase_to_step = {
+                # Legacy LLM-based flow
+                "design_analysis": 3,   # Role 1: Design Analyst (VLM/GPT-5.2)
+                "content_analysis": 4,  # Role 2: Content Analyst (GPT-5.2)
+                "vision": 3,            # Legacy alias for Role 1
+                "planning": 4,          # Legacy alias for Role 2
+                "page_gen": 5,          # Role 3: Design Dev (GPT-5.2)
+                "visual_qa": 5,         # Visual QA (part of Role 3)
+                "images": 6,            # AI Images (DALL-E)
+                "assembly": 7,          # Assembly & QA
+                "qa": 7,               # Assembly & QA (same step)
+                # Skeleton template flow (Canva-style)
+                "template": 3,          # Load skeleton template
+                "content": 4,           # LLM fills text content
+                "complete": 7,          # Generation complete
+            }
+
+            progress_queue = asyncio.Queue()
+            loop = asyncio.get_event_loop()
+
+            def on_progress(phase: str, detail: str):
+                """Bridge sync callback → async queue for SSE streaming."""
+                asyncio.run_coroutine_threadsafe(
+                    progress_queue.put((phase, detail)), loop
+                )
+
+            def run_generation():
+                return generate_brochure_html(
+                    description=final_description,
+                    reference_images=reference_images if reference_images else None,
+                    paper_size=paper_size,
+                    width_mm=width_mm,
+                    height_mm=height_mm,
+                    language=language,
+                    provider=provider,
+                    api_key=api_key,
+                    model=model,
+                    on_progress=on_progress,
+                    session_id=brochure_id,
+                    template_id=template_id,
+                    template_style=template_style,
+                    logo_bytes=logo_bytes,
+                )
+
+            # If no images, mark step 3 as skipped immediately
+            if not reference_images:
+                yield _sse_event(3, "completed", "No reference images", {"skipped": True})
+
+            # Run generation in thread, stream progress via queue
+            gen_task = loop.run_in_executor(None, run_generation)
+
+            last_step = None
+            gen_error = None
+
+            while True:
+                task_done = gen_task.done()
+                try:
+                    phase, detail = await asyncio.wait_for(progress_queue.get(), timeout=0.3)
+                    step_num = phase_to_step.get(phase, 4)
+
+                    # Mark previous step completed when transitioning to new step
+                    if last_step is not None and last_step != step_num:
+                        yield _sse_event(last_step, "completed", "Done")
+
+                    yield _sse_event(step_num, "running", detail)
+                    last_step = step_num
+
+                except asyncio.TimeoutError:
+                    if task_done:
+                        # Drain remaining events
+                        while not progress_queue.empty():
+                            phase, detail = progress_queue.get_nowait()
+                            step_num = phase_to_step.get(phase, 4)
+                            if last_step is not None and last_step != step_num:
+                                yield _sse_event(last_step, "completed", "Done")
+                            yield _sse_event(step_num, "running", detail)
+                            last_step = step_num
+                        break
+                    # Send SSE heartbeat comment to keep connection alive
+                    yield ": heartbeat\n\n"
+
+            # Get result (re-raises exception from thread if any)
+            try:
+                html_content = gen_task.result()
+            except Exception as e:
+                gen_error = e
+
+            if gen_error:
+                if last_step is not None:
+                    yield _sse_event(last_step, "error", str(gen_error))
+                update_session(brochure_id, status="error", error_message=str(gen_error))
+                yield _sse_event(0, "error", "Generation failed", {"error": str(gen_error)})
+                return
+
+            # Mark last running step completed
+            if last_step is not None:
+                yield _sse_event(last_step, "completed", "Done")
+
+            # Save HTML
+            html_path = os.path.join(BROCHURE_OUTPUT_DIR, brochure_id, "brochure.html")
+            with open(html_path, "w", encoding="utf-8") as f:
+                f.write(html_content)
+
+            preview_url = f"/brochure/view/{brochure_id}"
+
+            # Update session with final results
+            duration_ms = int((_time.monotonic() - gen_start) * 1000)
+            update_session(brochure_id,
+                status="completed",
+                generation_duration_ms=duration_ms,
+            )
+
+            # Done
+            yield _sse_event(0, "done", "Brochure generated", {
+                "brochure_id": brochure_id,
+                "preview_url": preview_url,
+                "paper_size": paper_size,
+            })
+
+        except Exception as e:
+            try:
+                update_session(brochure_id, status="error", error_message=str(e))
+            except Exception:
+                pass
+            yield _sse_event(0, "error", "Generation failed", {"error": str(e)})
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@app.post("/brochure/edit/{brochure_id}")
+async def edit_brochure_stream(
+    brochure_id: str,
+    prompt: str = Form(...),
+    provider: str = Form("openai"),
+    api_key: Optional[str] = Form(None),
+    model: Optional[str] = Form(None),
+    language: str = Form("en"),
+):
+    """Edit an existing brochure using a prompt, with SSE progress streaming."""
+
+    html_path = os.path.join(BROCHURE_OUTPUT_DIR, brochure_id, "brochure.html")
+    if not os.path.exists(html_path):
+        return JSONResponse({"error": "Brochure not found"}, status_code=404)
+
+    with open(html_path, "r", encoding="utf-8") as f:
+        existing_html = f.read()
+
+    async def event_generator():
+        try:
+            yield _sse_event(1, "completed", "Reading existing brochure", {
+                "brochure_id": brochure_id,
+            })
+
+            yield _sse_event(2, "running", "Applying edits via LLM")
+
+            updated_html = edit_brochure_html(
+                existing_html=existing_html,
+                edit_prompt=prompt,
+                provider=provider,
+                api_key=api_key,
+                model=model,
+                language=language,
+            )
+
+            # Save updated HTML
+            with open(html_path, "w", encoding="utf-8") as f:
+                f.write(updated_html)
+
+            preview_url = f"/brochure/view/{brochure_id}"
+
+            yield _sse_event(2, "completed", "Edits applied", {
+                "brochure_id": brochure_id,
+                "preview_url": preview_url,
+            })
+
+            yield _sse_event(0, "done", "Brochure updated", {
+                "brochure_id": brochure_id,
+                "preview_url": preview_url,
+                "paper_size": "a4-portrait",
+            })
+
+        except Exception as e:
+            yield _sse_event(0, "error", "Edit failed", {"error": str(e)})
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@app.get("/brochure/view/{brochure_id}")
+async def view_brochure(brochure_id: str):
+    """Serve the brochure HTML for preview and sharing.
+
+    Rewrites relative img/ paths to the assets endpoint so images load correctly.
+    """
+    html_path = os.path.join(BROCHURE_OUTPUT_DIR, brochure_id, "brochure.html")
+    if not os.path.exists(html_path):
+        return JSONResponse({"error": "Brochure not found"}, status_code=404)
+
+    with open(html_path, "r", encoding="utf-8") as f:
+        html = f.read()
+
+    # Rewrite relative img/ paths to absolute assets endpoint
+    # Only rewrite src="img/..." (not already absolute or data: URIs)
+    import re as re_mod
+    html = re_mod.sub(
+        r'src="img/',
+        f'src="/api/brochure/assets/{brochure_id}/img/',
+        html,
+    )
+
+    from starlette.responses import HTMLResponse
+    return HTMLResponse(content=html, media_type="text/html")
+
+
+@app.post("/brochure/pdf/{brochure_id}")
+async def export_brochure_pdf(
+    brochure_id: str,
+    paper_size: Optional[str] = Form(None),
+    width_mm: Optional[int] = Form(None),
+    height_mm: Optional[int] = Form(None),
+):
+    """Render brochure HTML to PDF using Playwright Chromium (Edge fallback)."""
+    html_path = os.path.join(BROCHURE_OUTPUT_DIR, brochure_id, "brochure.html")
+    if not os.path.exists(html_path):
+        return JSONResponse({"error": "Brochure not found"}, status_code=404)
+
+    # Resolve paper size — check form params first, then session metadata
+    if paper_size and paper_size != "custom":
+        size_info = PAPER_SIZES.get(paper_size)
+        if size_info:
+            width_mm = size_info["width"]
+            height_mm = size_info["height"]
+
+    if not width_mm or not height_mm:
+        session = get_session(brochure_id)
+        if session and session.get("paper_size"):
+            size_info = PAPER_SIZES.get(session["paper_size"])
+            if size_info:
+                width_mm = size_info["width"]
+                height_mm = size_info["height"]
+
+    if not width_mm or not height_mm:
+        width_mm, height_mm = 210, 297  # Default A4
+
+    pdf_path = os.path.join(BROCHURE_OUTPUT_DIR, brochure_id, "brochure.pdf")
+
+    try:
+        # Try Playwright async first
+        from pdf_renderer import render_pdf_async
+        await render_pdf_async(html_path, pdf_path, width_mm, height_mm)
+    except Exception as e:
+        print(f"[PDF] Playwright failed ({e}), falling back to Edge...")
+        try:
+            from brochure import render_pdf_edge
+            render_pdf_edge(html_path, pdf_path, width_mm, height_mm)
+        except Exception as e2:
+            return JSONResponse({"error": f"PDF rendering failed: {str(e2)}"}, status_code=500)
+
+    return FileResponse(pdf_path, media_type="application/pdf", filename=f"brochure_{brochure_id}.pdf")
+
+
+@app.get("/brochure/list")
+async def get_brochure_list():
+    """List all generated brochures."""
+    return {"brochures": list_brochures()}
+
+
+@app.get("/brochure/session/{session_id}")
+async def get_brochure_session(session_id: str):
+    """Get full session details including design analysis and page plan."""
+    session = get_session(session_id)
+    if not session:
+        return JSONResponse({"error": "Session not found"}, status_code=404)
+    return session
+
+
+@app.get("/brochure/paper-sizes")
+async def get_paper_sizes():
+    """Return available paper sizes."""
+    return {"paper_sizes": PAPER_SIZES}
+
+
+@app.get("/brochure/templates")
+async def get_brochure_templates(style: str = "Style 1"):
+    """Return available skeleton templates for Canva-style generation."""
+    try:
+        templates = list_skeleton_templates(style)
+        return {"templates": templates, "style": style}
+    except Exception as e:
+        return JSONResponse({"error": str(e)}, status_code=500)
+
+
+@app.get("/brochure/template-preview/{style}/{template_id}")
+async def get_template_preview(style: str, template_id: int):
+    """Serve skeleton template HTML for iframe preview (placeholders stripped)."""
+    import re as _re
+    skeleton_dir = os.path.join(os.path.dirname(__file__), "..", "templates", "skeleton")
+    path = os.path.join(skeleton_dir, style, f"bifold_template_{template_id}.html")
+    if not os.path.exists(path):
+        return JSONResponse({"error": "Template not found"}, status_code=404)
+    with open(path, "r", encoding="utf-8") as f:
+        html = f.read()
+    # Replace image placeholders with a transparent pixel so iframes don't show broken imgs
+    html = _re.sub(
+        r'src\s*=\s*"__[A-Z0-9_]+__"',
+        'src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"',
+        html,
+    )
+    # Replace text placeholders with non-breaking space so layout doesn't collapse
+    html = _re.sub(r'__[A-Z][A-Z0-9_]*__', '\u00a0', html)
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse(content=html)
+
+
+@app.post("/brochure/convert-template")
+async def convert_canva_template(
+    file: UploadFile = File(...),
+    paper_size: str = Form("bifold"),
+    style: str = Form("Style 1"),
+    api_key: Optional[str] = Form(None),
+):
+    """Convert an exported Canva design (PDF/PNG/JPG) into a skeleton template."""
+    from template_converter import convert_canva_export
+
+    filename = file.filename or ""
+    ext = os.path.splitext(filename)[1].lower().lstrip(".")
+    if ext not in ("pdf", "png", "jpg", "jpeg"):
+        return JSONResponse({"error": f"Unsupported file type: .{ext}. Use PDF, PNG, or JPG."}, status_code=400)
+
+    file_type = "jpg" if ext == "jpeg" else ext
+    data = await file.read()
+
+    try:
+        result = await convert_canva_export(
+            file_data=data, file_type=file_type, paper_size=paper_size,
+            style=style, api_key=api_key,
+        )
+        return {
+            "template_id": result["template_id"],
+            "placeholders": result["placeholders"],
+            "validation": result["validation"],
+            "design_analysis": result["design_analysis"],
+        }
+    except Exception as e:
+        return JSONResponse({"error": f"Conversion failed: {str(e)}"}, status_code=500)
+
+
+@app.post("/brochure/convert-template/preview")
+async def preview_canva_template(
+    file: UploadFile = File(...),
+    paper_size: str = Form("bifold"),
+    api_key: Optional[str] = Form(None),
+):
+    """Preview a Canva template conversion without saving."""
+    from template_converter import preview_canva_export
+
+    filename = file.filename or ""
+    ext = os.path.splitext(filename)[1].lower().lstrip(".")
+    if ext not in ("pdf", "png", "jpg", "jpeg"):
+        return JSONResponse({"error": f"Unsupported file type: .{ext}"}, status_code=400)
+
+    file_type = "jpg" if ext == "jpeg" else ext
+    data = await file.read()
+
+    try:
+        result = await preview_canva_export(
+            file_data=data, file_type=file_type, paper_size=paper_size,
+            api_key=api_key,
+        )
+        return result
+    except Exception as e:
+        return JSONResponse({"error": f"Preview failed: {str(e)}"}, status_code=500)
+
+
+@app.post("/brochure/convert-url")
+async def convert_canva_url_endpoint(
+    url: str = Form(...),
+    paper_size: str = Form("bifold"),
+    clone_only: bool = Form(False),
+    api_key: Optional[str] = Form(None),
+):
+    """Convert a Canva published URL to skeleton template.
+
+    Extracts DOM structure + screenshot for pixel-perfect recreation.
+    If clone_only=True, returns just the cloned HTML without skeleton conversion.
+    """
+    from template_converter import scrape_canva_url, convert_canva_url
+
+    try:
+        if clone_only:
+            result = await scrape_canva_url(url)
+            return {
+                "cloned_html": result["cloned_html"],
+                "dom_stats": result["dom_data"].get("stats", {}),
+            }
+
+        result = await convert_canva_url(
+            url=url, paper_size=paper_size, api_key=api_key,
+        )
+        return result
+    except Exception as e:
+        return JSONResponse({"error": f"URL conversion failed: {str(e)}"}, status_code=500)
+
+
+@app.post("/brochure/extract-text")
+async def extract_text_from_file(
+    file: UploadFile = File(...),
+    language: str = Form("vi"),
+):
+    """Extract text content from uploaded .docx or .txt file.
+
+    If extracted text exceeds the summarization threshold, auto-summarizes
+    into structured bullet points using OpenAI GPT-5.2.
+    Returns both original text and summary (if summarized).
+    """
+    from brochure import summarize_content_for_brochure, SUMMARIZE_THRESHOLD
+
+    filename = file.filename or ""
+    ext = os.path.splitext(filename)[1].lower()
+
+    data = await file.read()
+
+    if ext == ".docx":
+        try:
+            import docx
+            import io
+            doc = docx.Document(io.BytesIO(data))
+
+            parts = []
+
+            # Extract paragraphs (body text, headings)
+            for p in doc.paragraphs:
+                if p.text.strip():
+                    parts.append(p.text.strip())
+
+            # Extract tables (many docx files store ALL content in tables)
+            for table in doc.tables:
+                for row in table.rows:
+                    row_texts = []
+                    seen = set()  # dedupe merged cells
+                    for cell in row.cells:
+                        cell_text = cell.text.strip()
+                        if cell_text and cell_text not in seen:
+                            seen.add(cell_text)
+                            row_texts.append(cell_text)
+                    if row_texts:
+                        parts.append(" | ".join(row_texts))
+
+            text = "\n".join(parts)
+        except Exception as e:
+            return JSONResponse({"error": f"Failed to parse .docx: {e}"}, status_code=400)
+    elif ext in (".txt", ".md"):
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            text = data.decode("latin-1")
+    else:
+        return JSONResponse(
+            {"error": f"Unsupported file type: {ext}. Use .docx, .txt, or .md"},
+            status_code=400,
+        )
+
+    # Auto-summarize if content is long
+    was_summarized = len(text.strip()) >= SUMMARIZE_THRESHOLD
+    summary = summarize_content_for_brochure(text, language) if was_summarized else None
+
+    return {
+        "text": text,
+        "summary": summary,
+        "was_summarized": was_summarized,
+        "filename": filename,
+        "length": len(text),
+    }
+
+
+@app.post("/brochure/analyze-design")
+async def analyze_design_images(
+    images: List[UploadFile] = File(...),
+):
+    """Analyze uploaded reference images using OpenAI GPT-5.2 Vision.
+
+    Uses the shared analyze_design_structured() function from brochure.py.
+    Returns structured design analysis: color palette, typography, layout, etc.
+    """
+    from brochure import analyze_design_structured
+
+    uploaded = []
+    for img in images:
+        data = await img.read()
+        uploaded.append((img.filename or "image.jpg", data))
+
+    if not uploaded:
+        return JSONResponse({"error": "No images provided"}, status_code=400)
+
+    try:
+        analysis = analyze_design_structured(uploaded)
+        return {"analysis": analysis, "raw": json.dumps(analysis, ensure_ascii=False)}
+    except Exception as e:
+        return JSONResponse({"error": f"Vision analysis failed: {e}"}, status_code=500)
+
+
+# Catch-all DELETE must be AFTER all specific /brochure/... routes
+# to avoid matching paths like /brochure/extract-text as {brochure_id}
+@app.delete("/brochure/{brochure_id}")
+async def remove_brochure(brochure_id: str):
+    """Delete a brochure."""
+    if delete_brochure(brochure_id):
+        return {"status": "deleted", "brochure_id": brochure_id}
+    return JSONResponse({"error": "Brochure not found"}, status_code=404)
+
+
+# ================= TEMPLATE BUILDER =================
+
+@app.post("/builder/generate-image")
+async def builder_generate_image(
+    prompt: str = Form(...),
+    size: str = Form("1024x1024"),
+    api_key: Optional[str] = Form(None),
+):
+    """Generate an AI image using DALL-E 3 for the template builder."""
+    import base64
+
+    try:
+        from brochure import _generate_ai_image
+
+        image_bytes = _generate_ai_image(
+            description=prompt,
+            api_key=api_key,
+            size=size,
+            project_context="",
+            image_type="content",
+        )
+
+        if not image_bytes:
+            return JSONResponse(
+                status_code=500,
+                content={"error": "Image generation failed"},
+            )
+
+        b64 = base64.b64encode(image_bytes).decode()
+        return JSONResponse(content={
+            "image": f"data:image/png;base64,{b64}",
+            "size": size,
+        })
+    except Exception as e:
+        return JSONResponse(
+            status_code=500,
+            content={"error": str(e)},
+        )
+
+
+# ================= BUILDER: SAVE TEMPLATE =================
+
+BUILDER_TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "sessions", "builder_templates")
+os.makedirs(BUILDER_TEMPLATES_DIR, exist_ok=True)
+
+
+@app.post("/builder/save-template")
+async def builder_save_template(
+    html: str = Form(...),
+    canvas_json: str = Form(...),
+    paper_width_mm: float = Form(210),
+    paper_height_mm: float = Form(297),
+    paper_label: str = Form("A4"),
+    images: List[UploadFile] = File(default=[]),
+):
+    """Save a builder template for use in the brochure generation pipeline."""
+    session_id = uuid.uuid4().hex[:12]
+    template_id = f"tpl_{session_id}"
+    template_dir = os.path.join(BUILDER_TEMPLATES_DIR, template_id)
+    os.makedirs(template_dir, exist_ok=True)
+    assets_dir = os.path.join(template_dir, "assets")
+    os.makedirs(assets_dir, exist_ok=True)
+
+    # Save HTML
+    with open(os.path.join(template_dir, "index.html"), "w", encoding="utf-8") as f:
+        f.write(html)
+
+    # Save canvas JSON (for re-editing)
+    with open(os.path.join(template_dir, "canvas.json"), "w", encoding="utf-8") as f:
+        f.write(canvas_json)
+
+    # Save manifest
+    manifest = {
+        "template_id": template_id,
+        "session_id": session_id,
+        "paper_size": {
+            "label": paper_label,
+            "widthMm": paper_width_mm,
+            "heightMm": paper_height_mm,
+        },
+        "created_at": datetime.now().isoformat(),
+        "image_count": len(images),
+    }
+    with open(os.path.join(template_dir, "manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2)
+
+    # Save uploaded images
+    for img_file in images:
+        img_bytes = await img_file.read()
+        img_path = os.path.join(assets_dir, img_file.filename or f"image_{uuid.uuid4().hex[:6]}.png")
+        with open(img_path, "wb") as f:
+            f.write(img_bytes)
+
+    return JSONResponse(content={
+        "session_id": session_id,
+        "template_id": template_id,
+        "template_dir": template_dir,
+        "message": "Template saved successfully",
+    })
+
+
+@app.get("/builder/templates")
+async def list_builder_templates():
+    """List all saved builder templates."""
+    templates = []
+    if os.path.exists(BUILDER_TEMPLATES_DIR):
+        for name in sorted(os.listdir(BUILDER_TEMPLATES_DIR), reverse=True):
+            manifest_path = os.path.join(BUILDER_TEMPLATES_DIR, name, "manifest.json")
+            if os.path.exists(manifest_path):
+                with open(manifest_path, "r", encoding="utf-8") as f:
+                    templates.append(json.load(f))
+    return JSONResponse(content={"templates": templates})
+
+
+@app.get("/builder/template/{template_id}")
+async def get_builder_template(template_id: str):
+    """Get a specific builder template's HTML."""
+    template_dir = os.path.join(BUILDER_TEMPLATES_DIR, template_id)
+    html_path = os.path.join(template_dir, "index.html")
+    if not os.path.exists(html_path):
+        return JSONResponse(status_code=404, content={"error": "Template not found"})
+    with open(html_path, "r", encoding="utf-8") as f:
+        html_content = f.read()
+    manifest_path = os.path.join(template_dir, "manifest.json")
+    manifest = {}
+    if os.path.exists(manifest_path):
+        with open(manifest_path, "r", encoding="utf-8") as mf:
+            manifest = json.load(mf)
+    return JSONResponse(content={"html": html_content, "manifest": manifest})
+
+
+# ================= BUILDER: BROCHURE EDITING =================
+
+def _migrate_brochure_to_img_folder(brochure_id: str) -> int:
+    """Migrate old brochure (base64 images) to img/ folder structure.
+
+    Extracts base64 <img src="data:image/..."> from brochure.html,
+    saves each as img/1.png, img/2.png, ... and replaces src in HTML.
+    Returns the number of images extracted.
+    """
+    import base64 as b64mod
+    import re as re_mod
+
+    brochure_dir = os.path.join(BROCHURE_OUTPUT_DIR, brochure_id)
+    html_path = os.path.join(brochure_dir, "brochure.html")
+    img_dir = os.path.join(brochure_dir, "img")
+
+    if not os.path.exists(html_path):
+        return 0
+
+    # If img/ already has files, skip migration
+    if os.path.isdir(img_dir) and any(
+        f.endswith(".png") or f.endswith(".jpg") for f in os.listdir(img_dir)
+    ):
+        return len([f for f in os.listdir(img_dir) if f.endswith((".png", ".jpg"))])
+
+    os.makedirs(img_dir, exist_ok=True)
+    os.makedirs(os.path.join(img_dir, "-old"), exist_ok=True)
+
+    with open(html_path, "r", encoding="utf-8") as f:
+        html = f.read()
+
+    # Find all base64 image sources
+    pattern = r'src="(data:image/(png|jpeg|jpg);base64,([A-Za-z0-9+/=\s]+))"'
+    matches = list(re_mod.finditer(pattern, html))
+
+    if not matches:
+        return 0
+
+    slot = 0
+    for match in matches:
+        slot += 1
+        full_data_uri = match.group(1)
+        img_format = match.group(2)
+        b64_data = match.group(3).replace("\n", "").replace(" ", "")
+        ext = "png" if img_format == "png" else "jpg"
+        filename = f"{slot}.{ext}"
+        filepath = os.path.join(img_dir, filename)
+
+        try:
+            img_bytes = b64mod.b64decode(b64_data)
+            with open(filepath, "wb") as img_f:
+                img_f.write(img_bytes)
+            # Replace base64 src with relative path
+            html = html.replace(full_data_uri, f"img/{filename}")
+        except Exception as e:
+            print(f"[Migration] Failed to extract image {slot}: {e}")
+
+    # Save updated HTML
+    with open(html_path, "w", encoding="utf-8") as f:
+        f.write(html)
+
+    # Also save as index.html for new convention
+    index_path = os.path.join(brochure_dir, "index.html")
+    if not os.path.exists(index_path):
+        shutil.copy2(html_path, index_path)
+
+    return slot
+
+
+@app.get("/brochure/html-content/{brochure_id}")
+async def get_brochure_html_content(brochure_id: str):
+    """Return brochure HTML as raw content + session metadata for builder editing."""
+    brochure_dir = os.path.join(BROCHURE_OUTPUT_DIR, brochure_id)
+    html_path = os.path.join(brochure_dir, "brochure.html")
+    if not os.path.exists(html_path):
+        return JSONResponse({"error": "Brochure not found"}, status_code=404)
+
+    # Auto-migrate old base64 brochures to img/ folder
+    _migrate_brochure_to_img_folder(brochure_id)
+
+    with open(html_path, "r", encoding="utf-8") as f:
+        html_content = f.read()
+
+    # Read canvas.json if exists (for perfect re-edit)
+    canvas_json = None
+    canvas_path = os.path.join(brochure_dir, "canvas.json")
+    if os.path.exists(canvas_path):
+        with open(canvas_path, "r", encoding="utf-8") as f:
+            canvas_json = f.read()
+
+    # List images in img/
+    img_dir = os.path.join(brochure_dir, "img")
+    images = []
+    if os.path.isdir(img_dir):
+        images = sorted(
+            [f for f in os.listdir(img_dir) if f.endswith((".png", ".jpg")) and not f.startswith(".")],
+            key=lambda x: int(x.split(".")[0]) if x.split(".")[0].isdigit() else 0,
+        )
+
+    # Get paper size from session metadata
+    session = get_session(brochure_id)
+    paper_size = "a4-portrait"
+    width_mm = 210
+    height_mm = 297
+
+    if session:
+        paper_size = session.get("paper_size", "a4-portrait")
+        if session.get("width_mm") and session.get("height_mm"):
+            width_mm = session["width_mm"]
+            height_mm = session["height_mm"]
+        elif paper_size in PAPER_SIZES:
+            width_mm = PAPER_SIZES[paper_size]["width"]
+            height_mm = PAPER_SIZES[paper_size]["height"]
+
+    return {
+        "html": html_content,
+        "brochure_id": brochure_id,
+        "paper_size": paper_size,
+        "width_mm": width_mm,
+        "height_mm": height_mm,
+        "canvas_json": canvas_json,
+        "images": images,
+    }
+
+
+@app.get("/brochure/assets/{brochure_id}/{path:path}")
+async def serve_brochure_asset(brochure_id: str, path: str):
+    """Serve static assets (images) from a brochure session folder."""
+    file_path = os.path.join(BROCHURE_OUTPUT_DIR, brochure_id, path)
+    if not os.path.exists(file_path):
+        return JSONResponse({"error": "Asset not found"}, status_code=404)
+
+    # Determine media type
+    ext = os.path.splitext(file_path)[1].lower()
+    media_types = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml"}
+    media_type = media_types.get(ext, "application/octet-stream")
+
+    return FileResponse(file_path, media_type=media_type)
+
+
+class AiImageRequest(BaseModel):
+    prompt: str
+    slot: int
+    size: str = "1024x1024"
+
+
+@app.post("/brochure/ai-image/{brochure_id}")
+async def generate_brochure_ai_image(brochure_id: str, req: AiImageRequest):
+    """Generate AI image for a specific slot in the brochure.
+
+    If slot image already exists, moves it to img/-old/ before generating new one.
+    """
+    brochure_dir = os.path.join(BROCHURE_OUTPUT_DIR, brochure_id)
+    if not os.path.isdir(brochure_dir):
+        return JSONResponse({"error": "Brochure not found"}, status_code=404)
+
+    img_dir = os.path.join(brochure_dir, "img")
+    old_dir = os.path.join(img_dir, "-old")
+    os.makedirs(img_dir, exist_ok=True)
+    os.makedirs(old_dir, exist_ok=True)
+
+    slot_file = os.path.join(img_dir, f"{req.slot}.png")
+    old_version = None
+
+    # Move existing image to -old/ if it exists
+    if os.path.exists(slot_file):
+        # Find next version number
+        existing_versions = [
+            f for f in os.listdir(old_dir)
+            if f.startswith(f"{req.slot}_v") and f.endswith(".png")
+        ]
+        next_version = len(existing_versions) + 1
+        old_filename = f"{req.slot}_v{next_version}.png"
+        old_path = os.path.join(old_dir, old_filename)
+        shutil.move(slot_file, old_path)
+        old_version = f"img/-old/{old_filename}"
+
+    # Generate new image via DALL-E
+    from brochure import _generate_ai_image
+
+    image_bytes = _generate_ai_image(
+        description=req.prompt,
+        size=req.size,
+        project_context="",
+        image_type="content",
+    )
+
+    if not image_bytes:
+        # Restore old version if generation failed
+        if old_version:
+            old_path = os.path.join(brochure_dir, old_version)
+            if os.path.exists(old_path):
+                shutil.copy2(old_path, slot_file)
+        return JSONResponse({"error": "Image generation failed"}, status_code=500)
+
+    with open(slot_file, "wb") as f:
+        f.write(image_bytes)
+
+    return {
+        "image_url": f"img/{req.slot}.png",
+        "old_version": old_version,
+        "slot": req.slot,
+    }
+
+
+class AiImageUndoRequest(BaseModel):
+    slot: int
+
+
+@app.post("/brochure/ai-image-undo/{brochure_id}")
+async def undo_brochure_ai_image(brochure_id: str, req: AiImageUndoRequest):
+    """Undo the last AI image generation for a slot — restore from -old/."""
+    brochure_dir = os.path.join(BROCHURE_OUTPUT_DIR, brochure_id)
+    img_dir = os.path.join(brochure_dir, "img")
+    old_dir = os.path.join(img_dir, "-old")
+
+    if not os.path.isdir(old_dir):
+        return JSONResponse({"error": "No history found"}, status_code=404)
+
+    # Find latest version for this slot
+    versions = sorted(
+        [f for f in os.listdir(old_dir) if f.startswith(f"{req.slot}_v") and f.endswith(".png")],
+        key=lambda x: int(x.split("_v")[1].split(".")[0]),
+        reverse=True,
+    )
+
+    if not versions:
+        return JSONResponse({"error": f"No history for slot {req.slot}"}, status_code=404)
+
+    latest = versions[0]
+    old_path = os.path.join(old_dir, latest)
+    slot_file = os.path.join(img_dir, f"{req.slot}.png")
+
+    # Restore
+    shutil.copy2(old_path, slot_file)
+    os.remove(old_path)
+
+    return {
+        "image_url": f"img/{req.slot}.png",
+        "restored_from": f"img/-old/{latest}",
+        "slot": req.slot,
+    }
+
+
+class SaveCanvasRequest(BaseModel):
+    canvas_json: str
+    html: str
+
+
+@app.post("/brochure/save-canvas/{brochure_id}")
+async def save_brochure_canvas(brochure_id: str, req: SaveCanvasRequest):
+    """Save builder canvas state + updated HTML back to brochure session."""
+    brochure_dir = os.path.join(BROCHURE_OUTPUT_DIR, brochure_id)
+    if not os.path.isdir(brochure_dir):
+        return JSONResponse({"error": "Brochure not found"}, status_code=404)
+
+    # Save canvas JSON (for re-editing in builder)
+    with open(os.path.join(brochure_dir, "canvas.json"), "w", encoding="utf-8") as f:
+        f.write(req.canvas_json)
+
+    # Save HTML
+    with open(os.path.join(brochure_dir, "brochure.html"), "w", encoding="utf-8") as f:
+        f.write(req.html)
+
+    # Also update index.html
+    with open(os.path.join(brochure_dir, "index.html"), "w", encoding="utf-8") as f:
+        f.write(req.html)
+
+    return {"ok": True, "brochure_id": brochure_id}
+
+
+@app.get("/brochure/screenshot/{brochure_id}/{page_num}")
+async def screenshot_brochure_page(brochure_id: str, page_num: int = 1):
+    """Render a specific page of the brochure as a PNG screenshot.
+
+    Uses Playwright to render the HTML and capture a single page.
+    """
+    brochure_dir = os.path.join(BROCHURE_OUTPUT_DIR, brochure_id)
+    html_path = os.path.join(brochure_dir, "brochure.html")
+    if not os.path.exists(html_path):
+        return JSONResponse({"error": "Brochure not found"}, status_code=404)
+
+    # Get paper size
+    session = get_session(brochure_id)
+    width_mm = 279
+    height_mm = 216
+    if session:
+        ps = session.get("paper_size", "bifold")
+        if ps in PAPER_SIZES:
+            width_mm = PAPER_SIZES[ps]["width"]
+            height_mm = PAPER_SIZES[ps]["height"]
+
+    screenshot_path = os.path.join(brochure_dir, f"screenshot_p{page_num}.png")
+
+    try:
+        from playwright.async_api import async_playwright
+
+        async with async_playwright() as p:
+            browser = await p.chromium.launch()
+            context = await browser.new_context(
+                viewport={"width": int(width_mm * 3.78), "height": int(height_mm * 3.78)},
+                device_scale_factor=2,
+            )
+            page = await context.new_page()
+
+            # Load HTML with file:// protocol so relative img/ paths work
+            await page.goto(f"file:///{html_path.replace(os.sep, '/')}", wait_until="networkidle")
+            await page.wait_for_timeout(1000)
+
+            # Find the Nth section.page element and screenshot it
+            pages = await page.query_selector_all("section.page")
+            if page_num > len(pages) or page_num < 1:
+                await browser.close()
+                return JSONResponse({"error": f"Page {page_num} not found (total: {len(pages)})"}, status_code=404)
+
+            target_page = pages[page_num - 1]
+            await target_page.screenshot(path=screenshot_path)
+            await browser.close()
+
+        return FileResponse(screenshot_path, media_type="image/png")
+
+    except Exception as e:
+        return JSONResponse({"error": f"Screenshot failed: {str(e)}"}, status_code=500)
+
+
 # ================= SERVE FRONTEND (PRODUCTION) =================
 # Uncomment to serve built React frontend
 # if os.path.exists("frontend/dist"):
 #     app.mount("/", StaticFiles(directory="frontend/dist", html=True), name="frontend")
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    host = os.environ.get("HOST", "0.0.0.0")
+    port = int(os.environ.get("PORT", "8000"))
+    uvicorn.run("main:app", host=host, port=port, reload=True)

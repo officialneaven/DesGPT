@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bifold — Financial Consulting Service</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-1:#FFFFFF;
+  --bg-2:#0A49A6;
+  --bg-card:rgba(0, 67, 160, 1);
+  --accent-1:#1E6FD6;
+  --accent-2:#3EA0F3;
+  --text:#083B8F;
+  --text-muted:rgba(8, 59, 143, 0.75);
+  --text-faint:rgba(8, 59, 143, 0.55);
+  --stroke:rgba(8, 59, 143, 0.12);
+  --glass:rgba(255, 255, 255, 0.65);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:"Poppins",system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#111}
+@page{size:279.4mm 215.9mm;margin:0}
+section.page{width:279.4mm;height:215.9mm;overflow:hidden;position:relative;page-break-after:always;background:var(--bg-1)}
+section.page:last-child{page-break-after:auto}
+img{display:block;max-width:100%}
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 -->
+<section class="page" id="page1">
+  <!-- Background (optional) -->
+  <div class="bg_wallpaper" style="position:absolute;inset:0;z-index:0;">
+    <img src="__BG_PAGE1__" alt="" style="width:100%;height:100%;object-fit:cover;opacity:0;">
+  </div>
+
+  <!-- Top-right waves -->
+  <svg aria-hidden="true" style="position:absolute;top:-1px;right:-1px;width:100%;height:190px;z-index:1;pointer-events:none;" viewBox="0 0 1400 220" preserveAspectRatio="none">
+    <!-- light underlay -->
+    <path d="M720,0
+             C900,0 980,40 1090,70
+             C1210,105 1290,78 1400,40
+             L1400,0 L720,0 Z"
+          fill="var(--accent-1)"/>
+    <!-- dark top -->
+    <path d="M820,0
+             C980,0 1040,26 1140,54
+             C1248,84 1325,62 1400,30
+             L1400,0 L820,0 Z"
+          fill="var(--bg-2)"/>
+    <!-- subtle white separator stroke-ish -->
+    <path d="M735,16
+             C905,16 982,52 1092,82
+             C1212,116 1292,90 1400,52"
+          fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="7" opacity="0.85"/>
+    <path d="M735,24
+             C905,24 982,60 1092,90
+             C1212,124 1292,98 1400,60"
+          fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="3" opacity="0.85"/>
+  </svg>
+
+  <!-- Bottom waves -->
+  <svg aria-hidden="true" style="position:absolute;left:-1px;bottom:-1px;width:100%;height:180px;z-index:1;pointer-events:none;" viewBox="0 0 1400 240" preserveAspectRatio="none">
+    <!-- dark base -->
+    <path d="M0,170
+             C220,210 440,215 690,190
+             C940,165 1130,210 1400,160
+             L1400,240 L0,240 Z"
+          fill="var(--bg-2)"/>
+    <!-- white separator -->
+    <path d="M0,150
+             C240,195 470,195 700,173
+             C935,150 1120,198 1400,150
+             L1400,190
+             C1120,238 930,195 700,215
+             C470,235 240,235 0,195 Z"
+          fill="var(--bg-1)"/>
+    <!-- light front wave -->
+    <path d="M0,132
+             C230,185 465,185 705,160
+             C950,135 1125,185 1400,132
+             L1400,175
+             C1125,225 950,185 705,205
+             C465,225 230,225 0,185 Z"
+          fill="var(--accent-2)"/>
+  </svg>
+
+  <div class="page_content" style="position:relative;z-index:3;width:100%;height:100%;padding:14mm 16mm 12mm 16mm;">
+    <!-- Right visuals (circles + motifs) -->
+    <div class="right_visuals" style="position:absolute;right:10mm;top:18mm;width:42%;height:76%;z-index:3;">
+      <!-- dotted small square -->
+      <div style="position:absolute;left:18mm;top:8mm;width:44px;height:34px;border-radius:6px;opacity:0.95;
+                  background:radial-gradient(circle, var(--bg-2) 2px, transparent 2.5px);
+                  background-size:10px 10px;"></div>
+
+      <!-- solid circles near cluster -->
+      <div style="position:absolute;left:62mm;top:34mm;width:34px;height:34px;border-radius:50%;background:var(--text);"></div>
+      <div style="position:absolute;left:92mm;top:76mm;width:18px;height:18px;border-radius:50%;background:var(--text);opacity:0.95;"></div>
+
+      <!-- big dotted circle -->
+      <div style="position:absolute;left:44mm;top:82mm;width:78px;height:78px;border-radius:50%;background:var(--text);">
+        <div style="position:absolute;inset:16px;border-radius:50%;
+                    background:radial-gradient(circle, rgba(255,255,255,0.95) 2px, transparent 2.6px);
+                    background-size:12px 12px;opacity:0.95;"></div>
+      </div>
+
+      <!-- Top small photo circle -->
+      <div style="position:absolute;right:0;top:6mm;width:86mm;height:86mm;border-radius:50%;
+                  background:var(--accent-2);display:flex;align-items:center;justify-content:center;">
+        <div style="width:78mm;height:78mm;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;">
+          <div style="width:74mm;height:74mm;border-radius:50%;overflow:hidden;background:#ddd;">
+            <img src="__COVER_HERO__" alt="" style="width:100%;height:100%;object-fit:cover;">
+          </div>
+        </div>
+      </div>
+
+      <!-- Large photo circle -->
+      <div style="position:absolute;right:0;top:86mm;width:128mm;height:128mm;border-radius:50%;
+                  background:var(--accent-2);display:flex;align-items:center;justify-content:center;">
+        <div style="width:118mm;height:118mm;border-radius:50%;overflow:hidden;background:#ddd;">
+          <img src="__DETAIL_IMG__" alt="" style="width:100%;height:100%;object-fit:cover;">
+        </div>
+      </div>
+    </div>
+
+    <!-- Left text column -->
+    <div class="left_col" style="position:relative;z-index:4;width:62%;height:100%;padding-right:10mm;">
+      <!-- brand pill -->
+      <div style="position:absolute;left:22mm;top:2mm;display:inline-flex;align-items:center;justify-content:center;
+                  padding:2.5mm 10mm;border-radius:999px;background:var(--accent-1);color:#fff;
+                  font-size:10pt;font-weight:600;">
+        __BRAND_NAME__
+      </div>
+
+      <!-- headline block -->
+      <div style="position:absolute;left:6mm;top:18mm;">
+        <div style="font-size:54pt;font-weight:800;line-height:0.92;color:var(--text);letter-spacing:-0.8px;">Financial</div>
+        <div style="font-size:54pt;font-weight:800;line-height:0.92;color:var(--text);letter-spacing:-0.8px;margin-top:2mm;">Consulting</div>
+        <div style="font-size:54pt;font-weight:300;line-height:0.92;color:var(--accent-2);letter-spacing:-0.8px;margin-top:2mm;">__TAGLINE__</div>
+      </div>
+
+      <!-- intro paragraph -->
+      <div style="position:absolute;left:7mm;top:82mm;width:112mm;font-size:11pt;line-height:1.35;color:#111;
+                  font-style:italic;">
+        __DETAILS_BODY__
+      </div>
+
+      <!-- Service card with tab -->
+      <div style="position:absolute;left:7mm;top:110mm;width:150mm;height:86mm;">
+        <!-- tab -->
+        <div style="position:absolute;left:0;top:-10mm;background:var(--accent-2);border-radius:999px;
+                    padding:3mm 12mm 3mm 12mm;color:#fff;font-weight:800;font-size:16pt;letter-spacing:-0.3px;">
+          __FEATURES_TITLE__
+        </div>
+
+        <!-- card -->
+        <div style="position:absolute;inset:0;background:var(--bg-card);border-radius:18mm;padding:12mm 12mm 10mm 12mm;">
+          <div style="display:flex;flex-direction:column;gap:7mm;margin-top:4mm;">
+            <!-- row 1 -->
+            <div style="display:flex;gap:7mm;align-items:flex-start;">
+              <div style="width:42px;height:42px;border-radius:50%;background:rgba(62,160,243,0.35);
+                          display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <img src="__FEAT1_IMG__" alt="" style="width:22px;height:22px;object-fit:contain;filter:brightness(0) invert(1);opacity:0.95;">
+              </div>
+              <div style="flex:1;min-width:0;">
+                <div style="color:#fff;font-weight:800;font-size:11.5pt;letter-spacing:0.6px;text-transform:uppercase;line-height:1.1;">__FEAT1_TITLE__</div>
+                <div style="color:rgba(255,255,255,0.92);font-size:9pt;line-height:1.25;margin-top:1.2mm;max-width:95%;">__FEAT1_DESC__</div>
+              </div>
+            </div>
+            <!-- row 2 -->
+            <div style="display:flex;gap:7mm;align-items:flex-start;">
+              <div style="width:42px;height:42px;border-radius:50%;background:rgba(62,160,243,0.35);
+                          display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <img src="__FEAT2_IMG__" alt="" style="width:22px;height:22px;object-fit:contain;filter:brightness(0) invert(1);opacity:0.95;">
+              </div>
+              <div style="flex:1;min-width:0;">
+                <div style="color:#fff;font-weight:800;font-size:11.5pt;letter-spacing:0.6px;text-transform:uppercase;line-height:1.1;">__FEAT2_TITLE__</div>
+                <div style="color:rgba(255,255,255,0.92);font-size:9pt;line-height:1.25;margin-top:1.2mm;max-width:95%;">__FEAT2_DESC__</div>
+              </div>
+            </div>
+            <!-- row 3 -->
+            <div style="display:flex;gap:7mm;align-items:flex-start;">
+              <div style="width:42px;height:42px;border-radius:50%;background:rgba(62,160,243,0.35);
+                          display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <img src="__FEAT3_IMG__" alt="" style="width:22px;height:22px;object-fit:contain;filter:brightness(0) invert(1);opacity:0.95;">
+              </div>
+              <div style="flex:1;min-width:0;">
+                <div style="color:#fff;font-weight:800;font-size:11.5pt;letter-spacing:0.6px;text-transform:uppercase;line-height:1.1;">__FEAT3_TITLE__</div>
+                <div style="color:rgba(255,255,255,0.92);font-size:9pt;line-height:1.25;margin-top:1.2mm;max-width:95%;">__FEAT3_DESC__</div>
+              </div>
+            </div>
+            <!-- row 4 -->
+            <div style="display:flex;gap:7mm;align-items:flex-start;">
+              <div style="width:42px;height:42px;border-radius:50%;background:rgba(62,160,243,0.35);
+                          display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <img src="__FEAT4_IMG__" alt="" style="width:22px;height:22px;object-fit:contain;filter:brightness(0) invert(1);opacity:0.95;">
+              </div>
+              <div style="flex:1;min-width:0;">
+                <div style="color:#fff;font-weight:800;font-size:11.5pt;letter-spacing:0.6px;text-transform:uppercase;line-height:1.1;">__FEAT4_TITLE__</div>
+                <div style="color:rgba(255,255,255,0.92);font-size:9pt;line-height:1.25;margin-top:1.2mm;max-width:95%;">__FEAT4_DESC__</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-left chevrons -->
+      <div style="position:absolute;left:14mm;bottom:22mm;display:flex;gap:4px;z-index:5;">
+        <div style="width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid var(--accent-1);"></div>
+        <div style="width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid var(--accent-1);"></div>
+        <div style="width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid var(--accent-1);"></div>
+        <div style="width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid var(--accent-1);"></div>
+      </div>
+
+      <!-- BOOK NOW -->
+      <div style="position:absolute;left:24mm;bottom:10mm;display:flex;align-items:center;gap:10mm;z-index:5;">
+        <div style="font-weight:800;color:var(--text);font-size:20pt;">__PRODUCT_NAME__</div>
+        <div style="width:0;height:0;border-top:10px solid transparent;border-bottom:10px solid transparent;border-left:16px solid var(--text);"></div>
+      </div>
+    </div>
+
+    <!-- Website capsule (bottom-right) -->
+    <div style="position:absolute;right:18mm;bottom:9mm;z-index:6;">
+      <div style="width:138mm;height:24mm;background:var(--accent-1);border-radius:999px;
+                  display:flex;align-items:center;gap:6mm;padding:0 10mm 0 10mm;">
+        <div style="width:14mm;height:14mm;border-radius:50%;background:rgba(255,255,255,0.18);
+                    display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" fill="none" stroke="#fff" stroke-width="1.6"/>
+            <ellipse cx="10" cy="10" rx="3.5" ry="7" fill="none" stroke="#fff" stroke-width="1.2"/>
+            <line x1="3" y1="10" x2="17" y2="10" stroke="#fff" stroke-width="1.2"/>
+          </svg>
+        </div>
+        <div style="display:flex;flex-direction:column;line-height:1.05;">
+          <div style="font-size:10pt;font-weight:600;color:#fff;opacity:0.98;">Visit Our Website</div>
+          <div style="font-size:12pt;font-weight:800;color:#fff;letter-spacing:0.2px;">__WEBSITE__</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Silhouette (simple vector block) -->
+    <svg aria-hidden="true" style="position:absolute;right:0;bottom:0;width:150mm;height:120mm;z-index:5;pointer-events:none;" viewBox="0 0 600 480" preserveAspectRatio="xMaxYMax meet">
+      <!-- woman -->
+      <path d="M210,110
+               C250,110 282,142 282,182
+               C282,208 270,230 252,242
+               C280,260 308,292 318,330
+               L340,460 L150,460 L168,340
+               C178,290 202,260 232,242
+               C214,230 202,208 202,182
+               C202,142 170,110 210,110 Z"
+            fill="#14364A"/>
+      <!-- man -->
+      <path d="M420,120
+               C460,120 492,152 492,192
+               C492,220 478,244 456,256
+               C485,275 512,312 520,350
+               L545,460 L330,460 L350,340
+               C360,302 382,275 410,256
+               C388,244 374,220 374,192
+               C374,152 380,120 420,120 Z"
+            fill="#14364A"/>
+      <!-- briefcase -->
+      <path d="M500,345 L595,370 L575,455 L480,430 Z" fill="#14364A"/>
+      <!-- small cutouts (white highlights) -->
+      <path d="M235,250 L210,330 L240,460 L262,460 L250,340 L270,288 Z" fill="#ffffff"/>
+      <path d="M432,265 L410,330 L430,460 L455,460 L442,345 L462,300 Z" fill="#ffffff"/>
+      <path d="M375,260 L405,460 L420,460 L392,265 Z" fill="#ffffff" opacity="0.9"/>
+    </svg>
+  </div>
+</section>
+
+<!-- PAGE 2 (inside) — not provided in image; keep minimal skeleton with same theme -->
+<section class="page" id="page2">
+  <div class="bg_wallpaper" style="position:absolute;inset:0;z-index:0;background:var(--bg-1);">
+    <img src="__BG_PAGE2__" alt="" style="width:100%;height:100%;object-fit:cover;opacity:0;">
+  </div>
+
+  <!-- Subtle top/bottom waves for continuity -->
+  <svg aria-hidden="true" style="position:absolute;top:-1px;right:-1px;width:100%;height:150px;z-index:1;pointer-events:none;" viewBox="0 0 1400 220" preserveAspectRatio="none">
+    <path d="M780,0 C980,0 1060,46 1165,74 C1270,102 1340,72 1400,46 L1400,0 Z" fill="var(--accent-1)"/>
+    <path d="M880,0 C1040,0 1100,30 1205,56 C1310,82 1360,62 1400,40 L1400,0 Z" fill="var(--bg-2)"/>
+  </svg>
+  <svg aria-hidden="true" style="position:absolute;left:-1px;bottom:-1px;width:100%;height:165px;z-index:1;pointer-events:none;" viewBox="0 0 1400 240" preserveAspectRatio="none">
+    <path d="M0,172 C260,214 500,220 720,192 C960,162 1160,215 1400,168 L1400,240 L0,240 Z" fill="var(--bg-2)"/>
+    <path d="M0,145 C280,195 520,198 740,172 C980,145 1165,195 1400,145 L1400,188 C1165,235 980,192 740,212 C520,232 280,232 0,192 Z" fill="var(--bg-1)"/>
+    <path d="M0,130 C270,182 515,185 735,160 C980,135 1160,182 1400,130 L1400,172 C1160,220 980,182 735,202 C515,222 270,222 0,182 Z" fill="var(--accent-2)"/>
+  </svg>
+
+  <div class="page_content" style="position:relative;z-index:3;width:100%;height:100%;display:flex;">
+    <!-- Left: Features placeholder panel -->
+    <div style="width:50%;height:100%;padding:16mm 12mm 18mm 16mm;position:relative;">
+      <div style="font-size:28pt;font-weight:800;color:var(--text);line-height:1.1;margin-bottom:8mm;">
+        __FEATURES_TITLE__
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6mm;">
+        <div style="background:var(--bg-card);border-radius:14mm;padding:7mm 8mm;color:#fff;">
+          <div style="font-weight:800;text-transform:uppercase;letter-spacing:0.6px;">__FEAT1_TITLE__</div>
+          <div style="font-size:10pt;opacity:0.92;margin-top:2mm;line-height:1.35;">__FEAT1_DESC__</div>
+        </div>
+        <div style="background:var(--bg-card);border-radius:14mm;padding:7mm 8mm;color:#fff;">
+          <div style="font-weight:800;text-transform:uppercase;letter-spacing:0.6px;">__FEAT2_TITLE__</div>
+          <div style="font-size:10pt;opacity:0.92;margin-top:2mm;line-height:1.35;">__FEAT2_DESC__</div>
+        </div>
+        <div style="background:var(--bg-card);border-radius:14mm;padding:7mm 8mm;color:#fff;">
+          <div style="font-weight:800;text-transform:uppercase;letter-spacing:0.6px;">__FEAT3_TITLE__</div>
+          <div style="font-size:10pt;opacity:0.92;margin-top:2mm;line-height:1.35;">__FEAT3_DESC__</div>
+        </div>
+        <div style="background:var(--bg-card);border-radius:14mm;padding:7mm 8mm;color:#fff;">
+          <div style="font-weight:800;text-transform:uppercase;letter-spacing:0.6px;">__FEAT4_TITLE__</div>
+          <div style="font-size:10pt;opacity:0.92;margin-top:2mm;line-height:1.35;">__FEAT4_DESC__</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Details placeholder panel -->
+    <div style="width:50%;height:100%;padding:16mm 16mm 18mm 12mm;position:relative;">
+      <div style="font-size:28pt;font-weight:800;color:var(--text);line-height:1.1;margin-bottom:6mm;">
+        __DETAILS_TITLE__ <span style="color:var(--accent-1);">__DETAILS_TITLE_ACCENT__</span>
+      </div>
+
+      <div style="font-size:11pt;line-height:1.5;color:var(--text-muted);max-width:95%;margin-bottom:8mm;">
+        __DETAILS_BODY__
+      </div>
+
+      <div style="width:100%;height:86mm;border-radius:10mm;overflow:hidden;background:#e9eef8;border:1px solid var(--stroke);">
+        <img src="__DETAIL_IMG__" alt="" style="width:100%;height:100%;object-fit:cover;">
+      </div>
+
+      <!-- Contact line placeholders -->
+      <div style="position:absolute;left:12mm;bottom:24mm;right:16mm;display:flex;gap:10mm;flex-wrap:wrap;color:var(--text);">
+        <div style="display:flex;align-items:center;gap:3mm;">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 2C7 2 4.5 4.5 4.5 7.5c0 4.5 5.5 10.5 5.5 10.5s5.5-6 5.5-10.5C15.5 4.5 13 2 10 2zm0 8a2.5 2.5 0 110-5 2.5 2.5 0 010 5z" fill="var(--accent-1)"/></svg>
+          <div style="font-size:10pt;color:var(--text-muted);">__ADDRESS__</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:3mm;">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2" y="5" width="16" height="10" rx="1.5" fill="none" stroke="var(--accent-1)" stroke-width="1.5"/><path d="M2 5l8 6 8-6" fill="none" stroke="var(--accent-1)" stroke-width="1.5"/></svg>
+          <div style="font-size:10pt;color:var(--text-muted);">__EMAIL__</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:3mm;">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 3a1 1 0 00-1 1v1.5c0 5.5 4.5 10 10 10H15.5a1 1 0 001-1v-2.5l-3.5-1.5-1 2a8 8 0 01-5-5l2-1L7.5 3H5z" fill="var(--accent-1)"/></svg>
+          <div style="font-size:10pt;color:var(--text-muted);">__PHONE__</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:3mm;">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="var(--accent-1)" stroke-width="1.5"/><ellipse cx="10" cy="10" rx="3.5" ry="7" fill="none" stroke="var(--accent-1)" stroke-width="1.2"/><line x1="3" y1="10" x2="17" y2="10" stroke="var(--accent-1)" stroke-width="1.2"/></svg>
+          <div style="font-size:10pt;color:var(--text-muted);">__WEBSITE__</div>
+        </div>
+      </div>
+
+      <div style="position:absolute;right:16mm;bottom:10mm;font-size:9pt;color:var(--text-faint);">
+        __COPYRIGHT__
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

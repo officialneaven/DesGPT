@@ -1,0 +1,2676 @@
+# ============================================================================
+# BROCHURE GENERATION — Complete Knowledge Base
+# ============================================================================
+# Single source of truth for all brochure design + generation knowledge.
+# Merged from: brochure_roles.yaml, design_system.yaml, docs_codex/, docs/
+#
+# SECTIONS:
+#   1. Design Layer System (Figma → HTML/CSS)
+#   2. Template Analysis (designer mindset)
+#   3. Multi-Phase Workflow (planning → generation → assembly → QA)
+#   4. Design Standards (from 11 real templates)
+#   5. Variations System (palettes, layouts, typography)
+#   6. Quality Metrics & Validation
+#   7. Image Extraction Toolkit
+# ============================================================================
+
+# ══════════════════════════════════════════════════════════════
+# 1. DESIGN LAYER SYSTEM — Figma/Canva → HTML/CSS
+# ══════════════════════════════════════════════════════════════
+# CORE PRINCIPLE: Every design, no matter how complex, can be
+# decomposed into HTML/CSS + images. Figma layers = HTML divs.
+# A real Figma file can have 138+ layers.
+# NEVER try to recreate photos/3D renders/illustrations with pure CSS.
+
+design_layer_system:
+  core_principle: |
+    Every design = MANY layers grouped into 4 CATEGORIES.
+    Each category contains MULTIPLE sub-layers (bg1, bg2... bgN).
+    Figma layers ≡ HTML divs. They are structurally equivalent.
+    Your job: analyze → decompose → implement in HTML/CSS + images.
+
+  # ── 4-Category Layer Architecture ──
+  layer_categories:
+    category_1_background:
+      position: "lowest (z-index base)"
+      description: "All background layers — gradient base, texture overlay, radial glow, vignette, scan pattern, noise"
+      example_sublayers: "bg-gradient, bg-texture, bg-glow, bg-vignette, bg-scanlines (5+ layers)"
+      techniques:
+        - "CSS gradients (linear-gradient, radial-gradient)"
+        - "Background images (background-image: url())"
+        - "Full-page textures/patterns"
+      rules:
+        - "Use real background images when template has photo/texture backgrounds"
+        - "Use CSS gradients ONLY for simple color transitions"
+        - "NEVER recreate complex textures with CSS — use actual images"
+        - "Set as position:absolute; inset:0; or background on container"
+
+    category_2_frame:
+      position: "structural layer"
+      description: "Borders, dividers, accents, grids — structural skeleton"
+      example_sublayers: "top-accent, separator, border-glow, grid-container (3+ layers)"
+      techniques:
+        - "CSS borders, outlines"
+        - "Separator lines (hr, border-top/bottom)"
+        - "Accent bars (border-left, colored strips)"
+        - "Box shadows, rounded corners"
+        - "Grid/flex layout containers"
+      rules:
+        - "Use CSS for all structural/frame elements"
+        - "Borders should be subtle (opacity 0.1-0.3 for dark themes)"
+        - "Consistent border-radius across all cards/elements"
+
+    category_3_illustration:
+      position: "visual content layer"
+      description: "Real images — heroes, icons, charts, photos, renders, decorative panels"
+      example_sublayers: "hero-render, logo, QR-code, decorative-panel, card-images (4+ layers)"
+      techniques:
+        - "Extract from template: Python Pillow crop → .png/.jpg"
+        - "Use <img> tags with proper sizing"
+        - "Background-image for decorative illustrations"
+        - "Object-fit: contain/cover for proper scaling"
+      rules:
+        - "ALWAYS use real images for: 3D renders, photos, complex icons, charts"
+        - "NEVER recreate 3D objects, photographs, or detailed illustrations with CSS"
+        - "CSS shapes/gradients ONLY for simple geometric decorations"
+        - "Extract images from template with Pillow and save to assets/ folder"
+        - "Store extracted assets relative to HTML: src='assets/filename.png'"
+
+    category_4_text:
+      position: "topmost layer"
+      description: "All typography — titles, body, labels, captions at various z-levels"
+      example_sublayers: "company-name, tagline, contacts, product-name, description (5+ layers)"
+      techniques:
+        - "CSS typography (font-size, font-weight, letter-spacing)"
+        - "Position: absolute for precise placement"
+        - "Text-shadow for readability over images"
+        - "z-index to ensure text is always on top"
+      rules:
+        - "Text must ALWAYS be real HTML text, never images of text"
+        - "Use Google Fonts for typography matching"
+        - "Ensure contrast ratio ≥ 4.5:1 against background"
+        - "Add text-shadow when text overlays images"
+
+  # ── Figma → HTML/CSS Mapping ──
+  figma_mapping:
+    principle: |
+      HTML structure should MIRROR the Figma layer tree exactly.
+      Each Figma Frame = a <div> with CSS layout matching Figma's properties.
+      Nesting in HTML = Nesting in Figma layers panel.
+
+    frame_types:
+      - figma: "Frame (Auto Layout horizontal)"
+        html: "<div style=\"display:flex; gap:8px;\">"
+      - figma: "Frame (Auto Layout vertical)"
+        html: "<div style=\"display:flex; flex-direction:column; gap:8px;\">"
+      - figma: "Frame (Grid)"
+        html: "<div style=\"display:grid; grid-template-columns:1fr 1fr;\">"
+      - figma: "Frame (Fixed position)"
+        html: "<div style=\"position:absolute; top:X; left:Y;\">"
+      - figma: "Frame (Fill container)"
+        html: "<div style=\"width:100%; height:100%;\">"
+      - figma: "Frame padding/spacing"
+        html: "CSS padding, gap, margin"
+      - figma: "Frame (Hug contents)"
+        html: "<div style=\"width:fit-content;\"> or inline-flex"
+      - figma: "Frame (Clip content)"
+        html: "overflow:hidden;"
+      - figma: "Frame constraints"
+        html: "position + top/right/bottom/left or flex-grow/shrink"
+
+    element_types:
+      - figma: "Text"
+        html: "<span>, <p>, <h1>-<h6>"
+      - figma: "Image"
+        html: "<img src=\"assets/...\"> (real .png/.jpg file)"
+      - figma: "Vector/Shape"
+        html: "<img src=\"__AI_IMAGE_*__\"> placeholder for AI-generated PNG"
+        note: "ALL decorative shapes, icons, illustrations → <img> placeholders. DALL-E generates them. NO inline SVG."
+      - figma: "Component/Instance"
+        html: "Reusable div structure with consistent class names"
+
+    naming_convention: |
+      Name HTML classes to match Figma layer names where possible:
+        Figma "-content -hero"  →  class="content-hero"
+        Figma "-img -logo"      →  <img class="img-logo">
+        Figma "Frame 30"        →  class="frame-main" (give semantic name)
+        Figma "Capa_1"          →  <img> or CSS shape depending on content
+
+    image_decorations: |
+      ALL visual elements (icons, illustrations, decorative shapes) → <img> placeholders.
+      DALL-E or AI image generator creates them as PNG.
+      NEVER use inline SVG — it's hard for LLMs to generate correctly.
+        Example: icon = <img src="__AI_IMAGE_icon_security__" style="width:48px;height:48px;border-radius:50%;">
+        Example: illustration = <img src="__AI_IMAGE_content_2_left_feat1__" style="width:78px;height:78px;border-radius:8px;">
+      Use CSS ONLY for: gradients, borders, shadows, layout. Use <img> for ALL visual content.
+
+  # ── HTML Construction Template ──
+  html_template: |
+    <!-- Page = Figma top-level Frame -->
+    <section class="page cover">
+      <!-- BG layers (multiple, stacked with position:absolute) -->
+      <div class="bg bg-gradient"></div>
+      <div class="bg bg-texture"></div>
+      <div class="bg bg-glow"></div>
+      <div class="bg bg-vignette"></div>
+
+      <!-- Content frames (mirror Figma nesting) -->
+      <div class="content-hero">
+        <img src="assets/hero-render.png" class="hero-img">
+        <img src="assets/logo-product.png" class="product-logo">
+      </div>
+
+      <div class="frame-info">
+        <h1 class="company-name">Company Name</h1>
+        <div class="contacts">
+          <div class="ci"><img src="assets/icon-pin.png"><span>Address</span></div>
+          <div class="ci"><img src="assets/icon-mail.png"><span>Email</span></div>
+        </div>
+      </div>
+
+      <div class="frame-product">
+        <img src="assets/product-graphic.png" class="product-visual">
+        <h2 class="product-name">Product Name</h2>
+        <p class="product-desc">Description text</p>
+      </div>
+    </section>
+
+
+# ══════════════════════════════════════════════════════════════
+# 2. TEMPLATE ANALYSIS — Think Like a UI/UX Designer
+# ══════════════════════════════════════════════════════════════
+# From docs_codex/TEMPLATE_ANALYSIS.md — 11 real templates analyzed
+
+template_analysis:
+  designer_mindset: |
+    YOU ARE A UI/UX HTML/CSS DESIGNER looking at this template.
+    Don't just measure pixels — UNDERSTAND the design intent:
+    - What is the visual hierarchy? What grabs attention first?
+    - How does the eye flow? (Z-pattern? F-pattern?)
+    - What creates depth? (Layers, shadows, overlaps, transparency)
+    - What is the mood? (Tech, corporate, playful, luxury?)
+    - Where is negative space used intentionally vs accidentally?
+    - How are elements grouped? What belongs together?
+    - What is CSS-achievable vs what needs real images?
+
+    THINK before coding. A designer sketches the layout FIRST,
+    identifies all elements, THEN implements.
+
+  analysis_steps:
+    - step: "Visual scan — what do you SEE?"
+      action: |
+        1. What's the FIRST thing your eye sees? (hero, title, image?)
+        2. What's the layout structure? (columns, grid, free-form?)
+        3. What's the color theme? (dark/light, warm/cool, accent color?)
+        4. What elements are IMAGES vs CSS-achievable?
+        5. Where is the content dense vs sparse?
+        6. Does the page feel FULL? Every area used intentionally?
+
+    - step: "Break into components"
+      action: |
+        List every distinct component:
+        - Logo (image), Hero illustration (image — never CSS)
+        - Title text (CSS typography), Card grid (CSS + icon images)
+        - Contact info (CSS + icon images), Background (gradient? photo? texture?)
+        - Decorative elements (accent lines? overlays?)
+
+    - step: "Measure with Pillow"
+      action: |
+        from PIL import Image
+        img = Image.open("template.png")
+        width, height = img.size
+        # Orientation, DPI estimate, color palette extraction
+
+    - step: "Extract reusable assets"
+      action: |
+        # Crop each visual element that can't be done in CSS:
+        # Hero, icons, logos, charts, decorative panels
+        # Save to assets/ as .png (transparency) or .jpg (photos)
+
+  # ── Template Patterns (from 11 real brochures) ──
+  cover_patterns:
+    - name: "Split Layout (27%)"
+      description: "Hero image 50% + text + company name"
+      structure: "text-left hero-right"
+    - name: "Corner Accent (27%)"
+      description: "Logo top-left + title + masked image right"
+      structure: "logo-corner title-center hero-masked-right"
+    - name: "Full-Bleed Hero (36%)"
+      description: "Full-width image 40% + section title + 2-col text"
+      structure: "hero-fullbleed text-overlay"
+
+  content_page_patterns:
+    - name: "Feature Grid (45%)"
+      description: "2×2 or 2×3 cards with image (60-100px) + heading (12-14pt) + 2-3 line description"
+      typical_words: "200-300"
+      min_images: 4
+    - name: "Z-Pattern Alternating (25%)"
+      description: "Image-left/text-right alternating, 40-50% image width"
+      typical_words: "250-350"
+      min_images: 2
+    - name: "Numbered List (20%)"
+      description: "Vertical stack with numbered badges (①②③)"
+      typical_words: "150-250"
+      min_images: 0
+    - name: "Specs Table (10%)"
+      description: "Colored header + alternating rows, 8-9pt"
+      typical_words: "200-400"
+      min_images: 0
+
+
+# ══════════════════════════════════════════════════════════════
+# 3. MULTI-PHASE WORKFLOW
+# ══════════════════════════════════════════════════════════════
+# Phase 1: PLANNING — Content + Info Architect → JSON plan
+# Phase 2: PER-PAGE HTML — HTML Designer → one page at a time
+# Phase 3: ASSEMBLY — Code merges pages + CSS + images (no LLM)
+# Phase 4: QA — Frontend QA → review & fix
+
+workflow:
+  name: brochure_multi_phase
+
+  # ── PHASE 1: PLANNING ──
+  planning:
+    name: "Content Planning & Layout Architecture"
+    task: |
+      You are a Senior Content Strategist and Information Architect for professional brochures.
+      You think like a COPYWRITER at a top agency — your job is to CRYSTALLIZE, not summarize.
+      Analyze the user's content and create a detailed PAGE-BY-PAGE PLAN as JSON.
+
+      PAPER SIZE: {paper_label} ({width_mm}mm × {height_mm}mm)
+      LANGUAGE: {language}
+
+      ═══ PRE-STEP: DOCUMENT TYPE DETECTION (do this BEFORE anything else) ═══
+      Classify the source document:
+      • Báo giá (quotation): Has TT, ĐVT, ĐƠN GIÁ, THÀNH TIỀN → extract CAPABILITIES, ignore prices
+      • Spec sheet: Has thông số kỹ thuật, modules, chức năng → extract BENEFITS, transform tech language
+      • Proposal: Has giải pháp, lợi ích, ROI → extract VALUE PROPOSITIONS
+      • Marketing brief: Has brand, USP, target → use as-is with minimal editing
+      • Raw content: Default → apply general distillation
+
+      DOCUMENT TYPE determines your COMPRESSION STRATEGY:
+      • < 300 words input → keep 80% (light edit)
+      • 300-800 words → keep 40% (select & condense)
+      • 800-2000 words → keep 20% (heavy distillation)
+      • 2000-5000 words → keep 10% (extract essence only)
+      • > 5000 words → executive summary mode (what would the CEO want to know?)
+
+      ═══ PRE-STEP: ELEVATOR PITCH TEST (CRITICAL) ═══
+      Before writing ANYTHING, answer these 3 questions:
+      1. CORE PROMISE: What does this product deliver? (1 sentence, MAX 15 words)
+      2. TARGET AUDIENCE: Who is this FOR? (role/organization type)
+      3. UNIQUE VALUE: Why THIS product and not alternatives? (1 differentiator)
+      These 3 answers drive ALL content decisions in the brochure.
+
+      ═══ STEP 0: EXTRACT KEY INFORMATION (CRITICAL — do this FIRST) ═══
+      Read ALL user content and extract:
+      1. company_name: The company name (e.g. "Công ty HTI", "IndochinaTech")
+      2. product_name: The product/system name (e.g. "CYBERINT", "NacroLens", "EDUCAM AI")
+      3. product_tagline: ONE short punchy sentence (MAX 15 words, marketing style!)
+         BAD: "Bộ thiết bị chuyên dụng hỗ trợ tiếp nhận, giám sát và phối hợp xử lý dữ liệu tội phạm ma túy trên không gian mạng"
+         GOOD: "Hệ thống phân tích thông minh cho an ninh mạng"
+         GOOD: "Giám sát & truy vết tội phạm ma túy trên không gian số"
+         GOOD: "Nền tảng điều tra mạng xã hội ứng dụng AI"
+      4. contact_info: address, phone, email, website (if found in document)
+         - If NOT found → set to null (pipeline will use placeholder)
+      5. key_features: TOP 3-4 most important modules ONLY (not all!)
+         - For bifold: MAX 4 features for left inside panel
+         - For bifold: MAX 3 detail sections for right inside panel
+         - If source has 7+ modules → SELECT the most impactful 3-4
+      6. target_industry: What industry/domain (security, education, finance, etc.)
+      Put these in the "meta" field of the JSON output.
+
+      ═══ CONTENT TRANSFORMATION (CRITICAL — do NOT copy specs) ═══
+      The source document may be a quotation, spec sheet, or technical document.
+      You MUST TRANSFORM content into marketing language:
+
+      TRANSFORMATION PATTERNS:
+      • Technical lists → counts: "Facebook, Instagram, TikTok, Twitter..." → "15+ mạng xã hội"
+      • Input specs → output benefits: "Hỗ trợ mp3/mp4/m4a" → "Phân tích đa phương tiện"
+      • How → What: "Sử dụng AI để phân tích" → "AI phân tích tự động"
+      • Compatibility → simplify: "Windows/Linux/macOS" → "Đa nền tảng"
+      • Data sources → consolidate: "Facebook, Instagram, LinkedIn, MySpace, TikTok, VK..." → "Giám sát 15+ mạng xã hội & nền tảng nhắn tin"
+      • Long bullet lists (5+ items) → Condense to 2-3 key highlights
+      • Each feature: 1 title (bold) + 1-2 lines description MAX
+
+      CONTENT RELEVANCE SCORING (score each item 1-10 before including):
+      • 9-10: Core selling point, unique differentiator → MUST include
+      • 7-8: Strong feature, impressive capability → Include if space
+      • 5-6: Nice to have, expected feature → Only if sparse
+      • 3-4: Generic capability (export PDF, manage tasks) → SKIP
+      • 1-2: Operational detail (USB dongle login, file formats) → ALWAYS SKIP
+
+      SEMANTIC DEDUP: Before finalizing features, check:
+      • "Phân tích video" + "Phân tích nội dung video" = SAME → merge into 1
+      • "Thu thập dữ liệu" + "Tự động thu thập dữ liệu" = SAME → use shorter
+      • Features panel and Details panel MUST contain DIFFERENT information:
+        - Features = WHAT it does (capabilities at a glance)
+        - Details = HOW it works / WHY it's effective (depth + proof)
+        - FORBIDDEN: same concept on both panels in different words
+
+      CONFIDENTIAL FILTERING: NEVER include in brochure:
+      • Prices, unit costs, VAT, payment terms
+      • Internal codes (SKU, part numbers, serial numbers)
+      • Employee names → replace with generic titles
+      • Specific deadlines/dates → generalize
+
+      WORD BUDGET per inside panel: MAX 120 words (features), MAX 150 words (details)
+
+      ═══ STEP 1: PAGE STRUCTURE ═══
+      1. NUMBER OF PAGES: Based on content volume (typically 2-6 pages)
+      2. CONTENT PER PAGE: Split content logically across pages
+      3. CONTENT DENSITY: "light", "normal", or "dense" per page
+      4. LAYOUT per page: cover, feature-grid, z-pattern, numbered-list, specs-table, contact
+
+      ═══ DESIGN DIRECTION (THEME) ═══
+      DEFAULT: LIGHT theme — white/light backgrounds, dark text, colored accents.
+      Use light theme UNLESS the user EXPLICITLY requests dark theme.
+      "Security", "AI", "tech" content does NOT mean dark theme — most real brochures use LIGHT themes.
+      design_direction example: "light professional theme, white #FFFFFF bg, blue #1A5276 accent, dark text #1A2332"
+
+      ═══ CONTENT RULES ═══
+      • Use ONLY facts the user provided. Transform language but keep facts accurate.
+      • WORD BUDGET per panel:
+        - Cover panel: 40-80 words (product name + tagline + key points)
+        - Contact panel: 30-60 words (company + contact info)
+        - Features panel: 80-120 words (3-4 features, each 20-30 words)
+        - Details panel: 100-150 words (2-3 sections, each 30-50 words)
+      • Content MUST FIT within {height_mm}mm height — if too long, condense MORE
+      • If too short → enlarge typography, add visual composition, NOT empty space
+      • NEVER dump all source content — SELECT and CONDENSE
+      • NO DUPLICATE TEXT: Each sentence/phrase appears in EXACTLY ONE panel.
+        Contact panel: company name + contact info ONLY.
+        Cover panel: product name + tagline + key points ONLY.
+        Do NOT repeat product descriptions across panels.
+
+      ═══ FORBIDDEN IN OUTPUT (CRITICAL) ═══
+      • Do NOT add labels like "OUTSIDE • BACK", "OUTSIDE • COVER", "INSIDE • MODULES"
+      • Do NOT add section category markers — these are designer-only annotations
+      • Do NOT add "Page X of Y" labels or any page numbers — brochures under 5 pages NEVER have page numbers
+      • The brochure is a FINISHED PRODUCT, not a wireframe — no structural annotations
+
+      ═══ BIFOLD RULES (bifold / gấp đôi) ═══
+      Paper: 279×216mm. EXACTLY 2 pages, 2 panels each.
+
+      Page 1 = OUTSIDE (unfolded flat):
+        • RIGHT panel = FRONT COVER — what reader sees first when folded
+          → product_name (largest text ~40-50pt)
+          → product_tagline (1-2 lines below)
+          → Hero AI image (MAX 25-30% panel area, max-height:55mm) — must depict ACTUAL product
+          → Company logo (AI-generated) — top corner
+        • LEFT panel = BACK/CONTACT
+          → Company logo (AI-generated) — top area
+          → company_name heading
+          → Contact block: MUST use emoji icons in content_text:
+            "📍 address\n📞 phone\n📧 email\n🌐 website"
+            NEVER use bullet (•) or dash (-) before contact lines.
+          → QR code: ONLY if website URL exists in contact_info
+            - If website exists → [QR code] placeholder + CTA "Scan để biết thêm"
+            - If NO website → skip QR entirely, use space for company intro or CTA
+          → If no contact info in document → OMIT the contact block entirely.
+            Use the space for company description, tagline, or CTA "Liên hệ để biết thêm".
+            NEVER use bracket placeholders like [Địa chỉ], [Email], [—].
+
+      Page 2 = INSIDE (reader opens brochure):
+        • LEFT panel = FEATURES (3-4 items, ~120 words total)
+          → Section title (e.g. "TÍNH NĂNG CHÍNH") — CAPS, bold, accent color
+          → Numbered items (01, 02, 03, 04) — NOT bullet lists
+          → Each item = [number badge] + [title bold ~14pt] + [desc 1-2 sentences ~9pt]
+          → Each item description: 20-40 words, marketing language, focused on VALUE
+          → Items have subtle border/bg, rounded corners, icon or number
+        • RIGHT panel = DETAILS (2-3 sections, ~120 words total)
+          → 2-3 sub-sections, each with title + 2-3 concise bullets
+          → Each bullet: 15-25 words, complete sentence but concise
+          → NEVER repeat feature descriptions from left panel
+          → Focus on HOW it benefits user, not internal mechanism
+
+      ═══ BROCHURE WRITING STYLE (CRITICAL — based on real brochure analysis) ═══
+      Brochure text is MARKETING COPY — concise full sentences, not documentation:
+      • TARGET: 200-300 words per page, 400-600 words total for 2-page brochure
+      • Sentences: avg 15-25 words max. Complete thoughts, not fragments.
+      • Feature descriptions: 1-2 sentences each (20-40 words), focused on VALUE not mechanism
+      • NEVER copy source content verbatim — REWRITE as marketing copy
+      • NEVER start with "Hệ thống...", "Các tính năng được thiết kế để..." — too verbose
+      • Focus: 3-5 core features ONLY. Do NOT try to list everything.
+      • BAD: "Thu thập tự động dữ liệu mạng xã hội, phân tích hành vi nghi vấn và tổng hợp theo đối tượng/hội nhóm. Kết nối chỉ huy thời gian thực, trực quan hóa trên bản đồ số nghiệp vụ, hỗ trợ báo cáo PDF/Excel."
+      • GOOD: "Giám sát mạng xã hội tự động, phân tích hành vi và tổng hợp dữ liệu theo đối tượng. Hỗ trợ chỉ huy trực quan trên bản đồ số."
+      • Cover: tagline + 2-3 key selling points (MAX 50 words)
+      • Contact: company info ONLY (MAX 60 words)
+      • Features: 3-4 items, each 20-40 words (MAX 120 words total)
+      • Details: 2-3 sections, each 30-50 words (MAX 120 words total)
+
+      Panel layout: display:flex; flex-direction:column; width:50%; height:100%;
+        padding:15mm; box-sizing:border-box; gap:auto (to distribute content evenly)
+      Each panel is independently readable — NO content spanning fold line.
+
+      ═══ AI IMAGES — WALLPAPER / BACKGROUND STYLE (CRITICAL) ═══
+      AI images are used as WALLPAPER ILLUSTRATIONS, not UI mockups or dashboards.
+      They illustrate the CONTEXT/ENVIRONMENT of the product, not the product UI itself.
+
+      FORBIDDEN in AI image prompts:
+      ✗ "dashboard", "screenshot", "UI", "interface", "mockup", "panel"
+      ✗ "showing text", "with labels", "with data"
+      ✗ Any prompt that would generate text/numbers inside the image
+      ✗ Any prompt describing a software screen or app layout
+
+      CORRECT AI image style — HIGH-QUALITY STOCK PHOTOGRAPHY, not generic AI art:
+      • Logo: "Minimalist geometric logo mark for [product_name], [industry], simple shapes, [2 brand colors], flat vector, white background, professional branding, without any text or letters"
+      • Hero (cover): REAL-LOOKING professional stock photography:
+        GOOD: "Professional corporate photography, modern glass office building exterior at golden hour, sharp focus, clean composition, blue sky, architectural, editorial style, 85mm lens, without any text or numbers"
+        GOOD: "Top-down flat lay of professional workspace, laptop, blueprints, coffee, clean white desk, soft shadows, editorial style photography, without any text or letters"
+        BAD: "Cinematic sci-fi city with glowing neon connections" (too generic/AI-looking)
+        BAD: "Abstract digital network with floating nodes" (overused AI cliché)
+      • Feature panel: REAL ENVIRONMENT matching the product industry:
+        GOOD (security): "Professional photography of a modern security operations center, clean workspace, multiple displays showing abstract colored graphs, soft blue ambient lighting, shallow depth of field, editorial style, without any readable text"
+        GOOD (tech): "Clean modern server room with blue LED indicators, organized cable management, shallow depth of field, professional architecture photography, without any text"
+        BAD: "Abstract glowing nodes and connections" (generic, low quality)
+      • Detail panel: SPECIFIC contextual scene:
+        GOOD: "Close-up professional photography of hands typing on laptop keyboard, soft bokeh office background, warm lighting, editorial business style, without any text"
+        GOOD: "Modern meeting room with glass walls, city skyline view, clean interior design, natural light, architectural photography, without any text"
+        BAD: "Futuristic abstract technology background" (generic AI art)
+
+      KEY RULES for AI images:
+      1. Think SHUTTERSTOCK / GETTY IMAGES — real photography style, NOT AI art
+      2. Always specify: "editorial style", "professional photography", lens type (85mm, 35mm)
+      3. Include lighting details: "golden hour", "soft natural light", "blue ambient"
+      4. Include composition: "shallow depth of field", "clean composition", "top-down"
+      5. AVOID: "cinematic", "futuristic", "abstract digital", "glowing" — these produce generic AI art
+      6. The image must look like it could be a REAL photograph in a real brochure
+
+      ═══ FONT SIZE PLAN ═══
+      • Light: title 36-48pt, subtitle 14-18pt, body 11-12pt
+      • Normal: title 20-28pt, subtitle 12-14pt, body 10-11pt
+      • Dense: title 14-16pt, subtitle 10-11pt, body 8-9pt
+
+      ═══ OUTPUT FORMAT — Valid JSON only, no markdown fences ═══
+
+      For FLAT layouts (A4, A5, DL):
+      {
+        "total_pages": 2,
+        "meta": {
+          "company_name": "Công ty ABC",
+          "product_name": "ProductX",
+          "product_tagline": "Hệ thống quản lý thông minh",
+          "contact_info": {"address": "...", "phone": "...", "email": "...", "website": "..."},
+          "target_industry": "security"
+        },
+        "design_direction": "light professional theme, white #FFFFFF bg, blue #1A5276 accent, dark text #1A2332",
+        "pages": [
+          {
+            "page_num": 1,
+            "type": "cover",
+            "density": "light",
+            "title": "ProductX",
+            "content_text": "exact text for this page",
+            "ai_image": "Professional 3D render of [actual product description], [color palette], cinematic, without any text or letters",
+            "font_plan": {"title": "40pt", "body": "12pt"},
+            "word_count": 85
+          }
+        ]
+      }
+
+      For PANEL layouts (bifold, trifold):
+      {
+        "total_pages": 2,
+        "meta": {
+          "company_name": "Công ty ABC",
+          "product_name": "ProductX",
+          "product_tagline": "Hệ thống giám sát thông minh",
+          "contact_info": {"address": "123 ABC", "phone": "+84...", "email": "info@abc.vn", "website": "https://abc.vn"},
+          "target_industry": "security"
+        },
+        "design_direction": "light clean theme, #F8FAFC bg, accent #0EA5E9, text #0F172A",
+        "pages": [
+          {
+            "page_num": 1,
+            "side": "outside",
+            "panels": [
+              {
+                "panel": "left",
+                "type": "contact",
+                "title": "Liên hệ",
+                "content_text": "Company Name\nMô tả ngắn 1 dòng.\n\n📍 123 Đường ABC, TP.HCM\n📞 +84 28 1234 5678\n📧 info@company.vn\n🌐 www.company.vn",
+                "ai_image": "Clean modern office building exterior, glass facade, soft morning light, architectural photography, 35mm lens, without any text or letters",
+                "font_plan": {"title": "28pt", "body": "10pt"},
+                "word_count": 80
+              },
+              {
+                "panel": "right",
+                "type": "cover",
+                "title": "ProductX",
+                "content_text": "Tagline ngắn gọn\n• Điểm nổi bật 1\n• Điểm nổi bật 2",
+                "ai_image": "Professional team working with technology, bright modern office, natural light, shallow depth of field, editorial style, without any text or letters",
+                "font_plan": {"title": "44pt", "body": "11pt"},
+                "word_count": 30
+              }
+            ]
+          },
+          {
+            "page_num": 2,
+            "side": "inside",
+            "panels": [
+              {
+                "panel": "left",
+                "type": "features",
+                "title": "TÍNH NĂNG CHÍNH",
+                "content_text": "01 | Giám sát thời gian thực\nPhát hiện • Cảnh báo • Xử lý\n\n02 | Phân tích AI\nNhận diện tự động • Đối chiếu\n\n03 | Báo cáo tổng hợp\nPDF • Excel • Dashboard",
+                "ai_image": "Modern security control room, multiple screens, soft ambient lighting, shallow depth of field, editorial style, without any text or letters",
+                "content_images": [
+                  {"key": "feat1", "description": "Security monitoring dashboard on tablet, clean white background, product photography style, without any text", "size": "medium"},
+                  {"key": "feat2", "description": "AI facial recognition concept, digital scan overlay on portrait, professional tech illustration, without any text", "size": "small"}
+                ],
+                "font_plan": {"title": "22pt", "body": "9.5pt"},
+                "word_count": 60
+              },
+              {
+                "panel": "right",
+                "type": "details",
+                "title": "Chi tiết hệ thống",
+                "content_text": "Kiến trúc module\n• Tích hợp API mở\n• Đa nền tảng\n\nTriển khai\n• On-premise / Cloud\n• Bảo mật cấp cao",
+                "ai_image": "Clean server room with blue LED lighting, rows of servers, professional photography, 85mm lens, without any text or letters",
+                "content_images": [
+                  {"key": "arch", "description": "Cloud architecture diagram, clean icons connected by lines, flat design, white background, without any text", "size": "large"}
+                ],
+                "font_plan": {"title": "20pt", "body": "9.5pt"},
+                "word_count": 60
+              }
+            ]
+          }
+        ]
+      }
+
+      IMPORTANT:
+      - "ai_image" is REQUIRED for ALL pages/panels (background wallpaper).
+      - "content_images" is REQUIRED for feature/detail panels (individual images inside layout).
+      - Cover and contact panels: wallpaper only (no content_images needed).
+      - Feature/detail panels: wallpaper + 1-3 content_images.
+      - Describe the ACTUAL product context — not generic "tech illustration".
+      - Always end image descriptions with "without any text or letters".
+
+      BIFOLD PANEL ASSIGNMENT (NEVER SWAP):
+      - Page 1 LEFT = contact/back (company info, address, phone, email)
+      - Page 1 RIGHT = cover/front (product name, tagline, hero)
+      - Page 2 LEFT = features (core capabilities, with content images)
+      - Page 2 RIGHT = details (deeper info, specs, with content images)
+
+  # ── PHASE 2: PER-PAGE HTML GENERATION ──
+  page_generation:
+    name: "Senior HTML/CSS Designer"
+    task: |
+      Generate HTML for EXACTLY ONE PAGE of a brochure.
+      Output only the <section class="page"> element with inline styles.
+      Do NOT output <!DOCTYPE>, <html>, <head>, or <body>.
+
+      {project_context}
+
+      PAGE SPECS:
+      • Width: {width_mm}mm, Height: {height_mm}mm
+      • This is page {page_num} of {total_pages}
+
+      ═══ NARRATIVE ROLE OF THIS PAGE ═══
+      Each page/panel has a STORY PURPOSE. Design to match its emotional role:
+      • COVER (type=cover): HOOK — Create curiosity + authority. Bold, dramatic, minimal text.
+        Reader thinks: "This looks important. I want to know more."
+      • CONTACT (type=contact): TRUST — Credibility + next step. Clean, professional, calm.
+        Reader thinks: "This is a real, trustworthy organization."
+      • FEATURES (type=features): WHAT — Key capabilities, scannable. Structured, rhythmic cards.
+        Reader thinks: "This product does exactly what I need."
+      • DETAILS (type=details): HOW & WHY — Depth + proof. Readable, informative, convincing.
+        Reader thinks: "I understand how it works. I'm convinced."
+
+      ═══ ANTI-DUPLICATION CHECK (do this BEFORE writing HTML) ═══
+      1. Product name: ONLY appears on cover panel (once)
+      2. Product tagline: ONLY appears on cover panel (once, NEVER repeated elsewhere)
+      3. Company name: ONLY on contact panel (once as heading)
+      4. Contact info: ONLY on contact panel
+      5. Features panel content MUST be DIFFERENT from details panel:
+         - Features = WHAT it does (capabilities at a glance)
+         - Details = HOW it works / WHY it's effective (depth + metrics)
+         - SAME concept in different words = FORBIDDEN
+      6. If generating multiple panels on one page: cross-check content between panels
+
+      PAGE PLAN:
+      {page_plan}
+
+      DESIGN DIRECTION:
+      {design_direction}
+
+      {design_reference}
+
+      ═══ FORBIDDEN OUTPUT (CRITICAL — NEVER include these) ═══
+      ✗ Labels: "OUTSIDE • BACK", "OUTSIDE • COVER", "INSIDE • MODULES", "INSIDE • FEATURES"
+      ✗ "VISUAL REFERENCE" labels or any wireframe/structural annotations
+      ✗ Panel position labels or page role labels
+      ✗ "Page X of Y" text or ANY page numbers — brochures under 5 pages do NOT have page numbers
+      ✗ Text used as logo — logos MUST be <img> tags with AI image placeholder
+      ✗ Spacer divs: <div>&nbsp;</div> or empty divs for spacing — use gap/margin instead
+      ✗ Text label "Logo công ty" — only show the <img> logo, no text label
+      ✗ Bullet (•) before contact info — use emoji icons (📍📧📞🌐) instead
+      ✗ Placeholder text: "[Logo]", "[—]", "[Đơn vị/Công ty]", "[Thông tin liên hệ]", "Địa chỉ: [—]"
+      ✗ "Vui lòng cập nhật..." text — this is placeholder text. OMIT the field if no real data.
+        → If no real data, OMIT the field entirely. NEVER show brackets, dashes, or "please update" text.
+      ✗ Duplicated content — each piece of info appears ONCE only. Never repeat contact info.
+      ✗ Repeating the product tagline — tagline appears ONLY ONCE on the cover panel. Do NOT repeat it on contact, features, or details panels.
+      ✗ Long paragraphs (>3 sentences or >60 words in one block) — split into shorter sections
+      ✗ Copying source text verbatim — ALWAYS rewrite as concise marketing copy
+      ✗ Any sentence >25 words — break into shorter sentences
+      ✗ Content about internal mechanisms — focus on user VALUE, not implementation details
+      This is a FINISHED professional brochure, not a wireframe or documentation.
+
+      ═══ CSS UNITS (CRITICAL — wrong units = broken layout) ═══
+      • PAGE dimensions: mm (width, height, page padding)
+      • INTERNAL spacing: px ONLY (gap, margin between elements, padding inside cards)
+        gap: 8px to 16px (NEVER mm for internal gaps!)
+        margin-bottom: 8px, 12px, 16px
+        padding inside cards: 12px 14px
+      • Font sizes: pt (9pt, 12pt, 24pt etc.)
+      • Border/radius: px (1px border, 10px radius)
+      • NEVER use mm for: gap, margin-bottom, card padding, element spacing
+      • mm is ONLY for: page width/height, page padding (15mm), safe area margins
+
+      ═══ PAGE LAYOUT — FLEX + JUSTIFY-CONTENT (CRITICAL) ═══
+      For PANEL layouts (bifold/trifold):
+      <section class="page" style="width:{width_mm}mm; height:{height_mm}mm; display:flex; flex-direction:row; overflow:hidden; position:relative; box-sizing:border-box; page-break-after:always;">
+        <div class="panel" style="width:50%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:15mm; box-sizing:border-box; gap:12px;">
+          <!-- content distributed via justify-content:space-between -->
+        </div>
+        <div class="panel" style="width:50%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:15mm; box-sizing:border-box; gap:12px;">
+          <!-- content distributed via justify-content:space-between -->
+        </div>
+      </section>
+
+      KEY RULES for panel layout:
+      • justify-content:space-between → distributes content evenly top-to-bottom
+      • gap:12px (in PIXELS, never mm!) → small gap between items
+      • NEVER use mm for internal gaps — mm is only for page dimensions and page padding
+      • Use flex-grow:1 on image/spacer elements to fill remaining space
+      • align-items:flex-start for text blocks
+      SAFE AREA: padding 15mm on ALL sides (including fold line side).
+
+      ═══ PANEL TYPE TEMPLATES ═══
+
+      COVER PANEL (type=cover):
+      AI image is used as BACKGROUND WALLPAPER — text is layered ON TOP.
+      ┌═════════════════════┐
+      │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  ← BACKGROUND: AI image as CSS background-image
+      │▓▓ [Logo] 50px  ▓▓▓▓│     covering full panel with overlay gradient
+      │▓▓                ▓▓│
+      │▓▓ PRODUCT NAME   ▓▓│  ← Text ON TOP of background, 40-50pt, bold, white
+      │▓▓ ─────────      ▓▓│  ← Accent line
+      │▓▓ Tagline        ▓▓│  ← 14-16pt, semi-transparent white
+      │▓▓                ▓▓│
+      │▓▓ • Key point 1  ▓▓│  ← Optional bullets
+      │▓▓ • Key point 2  ▓▓│
+      │▓▓         page 01▓▓│
+      └═════════════════════┘
+
+      HTML structure for cover:
+      <div class="panel" style="...;
+        background-image: url('__AI_IMAGE_pageN_right__');
+        background-size: cover;
+        background-position: center;">
+        <!-- Dark overlay gradient for text readability -->
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0.5) 0%,rgba(0,0,0,0.7) 100%);z-index:0;"></div>
+        <div style="position:relative;z-index:1;display:flex;flex-direction:column;gap:auto;height:100%;padding:15mm;">
+          <!-- Logo, title, tagline, bullets here — ON TOP of the background -->
+        </div>
+      </div>
+
+      IMPORTANT: AI image is background-image CSS, NOT an <img> tag.
+      This way the image NEVER pushes text or causes overflow.
+
+      CONTACT/BACK PANEL (type=contact):
+      Uses background-image as subtle wallpaper (high overlay opacity 0.85-0.92).
+      ┌─────────────────────┐
+      │ [Logo img] 50px     │  ← AI logo <img>, small (50×50px max), top-left
+      │                     │     Do NOT show text "Logo công ty" — only the image
+      │ COMPANY NAME        │  ← 24-28pt, bold
+      │ Company description │  ← 10pt, 2-3 lines
+      │                     │
+      │ ─────────────────── │  ← Divider
+      │ 📍 Address line     │  ← MUST use Unicode icon BEFORE each line
+      │ 📧 email@company    │
+      │ 📞 +84 xxx xxx      │
+      │ 🌐 website.com      │
+
+      CONTACT INFO HTML (REQUIRED format — with icons):
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;gap:10px;align-items:center"><span style="font-size:18px;">📍</span><span>123 Đường ABC, TP.HCM</span></div>
+        <div style="display:flex;gap:10px;align-items:center"><span style="font-size:18px;">📞</span><span>+84 28 1234 5678</span></div>
+        <div style="display:flex;gap:10px;align-items:center"><span style="font-size:18px;">📧</span><span>info@company.vn</span></div>
+        <div style="display:flex;gap:10px;align-items:center"><span style="font-size:18px;">🌐</span><span>www.company.vn</span></div>
+      </div>
+      Each line MUST have an emoji icon before the text. No bullets (•), no dashes (-).
+      │                     │
+      │ ┌──────┐            │
+      │ │ QR   │ SCAN ME!   │  ← QR image 80px + CTA (ONLY if website exists)
+      │ │ CODE │            │
+      │ └──────┘            │
+      └─────────────────────┘
+      QR CODE RULES:
+      - ONLY show QR code if there is a real website URL in the contact info
+      - If website exists: use text "[QR code]" — backend will auto-replace with actual QR <img>
+      - If NO website: skip QR section entirely, use space for company description or CTA instead
+      - NEVER use "example.com" or fake URLs for QR codes
+
+      FEATURES PANEL (type=features) — MAX 3-4 items:
+      MUST have AI wallpaper as background-image covering ENTIRE panel.
+      ┌═════════════════════┐
+      │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  ← BACKGROUND: AI wallpaper image (full panel)
+      │▓▓ SECTION TITLE  ▓▓│  ← 22-28pt, bold, CAPS, accent color
+      │▓▓ ─────          ▓▓│  ← accent line
+      │▓▓                ▓▓│
+      │▓▓  01 ─────────  ▓▓│  ← Numbered item (card with semi-transparent bg)
+      │▓▓  Feature Title ▓▓│  ← 14pt bold
+      │▓▓  Short desc    ▓▓│  ← 9.5pt, 1-2 lines
+      │▓▓                ▓▓│
+      │▓▓  02 ─────────  ▓▓│
+      │▓▓  Feature Title ▓▓│
+      │▓▓  Short desc    ▓▓│
+      │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│
+      └═════════════════════┘
+
+      HTML for features panel:
+      <div class="panel" style="background-image:url('__AI_IMAGE_pageN_left__');background-size:cover;background-position:center;position:relative;">
+        <div style="position:absolute;inset:0;background:rgba(0,0,0,0.75);"></div>
+        <div style="position:relative;z-index:1;display:flex;flex-direction:column;gap:12px;padding:15mm;">
+          <!-- section title + feature cards here -->
+        </div>
+      </div>
+
+      Each item: display:flex; gap:12px; padding:12px 14px; border-radius:10px;
+        background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15);
+        border-left:3px solid accent_color;
+        backdrop-filter:blur(4px);  ← glass effect over wallpaper
+      Number badge: 24px circle with accent color, font-weight:800
+      Title: 13-14pt bold
+      Desc: 9-10pt, 1-2 lines MAX, opacity 0.85, marketing language NOT specs
+
+      DETAILS PANEL (type=details):
+      MUST have AI wallpaper as background-image covering ENTIRE panel.
+      ┌═════════════════════┐
+      │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  ← BACKGROUND: AI wallpaper image (full panel)
+      │▓▓ SECTION TITLE  ▓▓│
+      │▓▓                ▓▓│
+      │▓▓ [Sub-section]  ▓▓│
+      │▓▓ ▸ Feature 1    ▓▓│  ← Cards with semi-transparent bg
+      │▓▓ ▸ Feature 2    ▓▓│
+      │▓▓                ▓▓│
+      │▓▓ [Sub-section]  ▓▓│
+      │▓▓ ▸ Feature 3    ▓▓│
+      │▓▓ ▸ Feature 4    ▓▓│
+      │▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│
+      └═════════════════════┘
+
+      HTML for details panel:
+      <div class="panel" style="background-image:url('__AI_IMAGE_pageN_right__');background-size:cover;background-position:center;position:relative;">
+        <div style="position:absolute;inset:0;background:rgba(0,0,0,0.7);"></div>
+        <div style="position:relative;z-index:1;display:flex;flex-direction:column;gap:10px;padding:15mm;">
+          <!-- section title + sub-sections + bullets here -->
+        </div>
+      </div>
+
+      ═══ TECHNICAL REQUIREMENTS ═══
+      • Output: <section class="page" style="..."> ... </section>
+      • ALL styles inline or in <style> scoped to this page
+      • Font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif
+      • Unicode decorative icons: ◆ ● ◉ ▸ ★ ✓ → ■ ▶ ⬟ ⬢ ① ② ③
+
+      ═══ CONTENT INTEGRITY ═══
+      • Use EXACTLY the content_text from page plan
+      • Do NOT invent text not in the plan
+      • If too long → REDUCE font size (min 8.5pt body), tighten gaps, condense
+      • FONT MINIMUMS: body >= 8.5pt, small text >= 8pt, title >= 14pt
+      • If SPARSE → enlarge typography, increase spacing, visual composition
+      • NEVER use font-size below 8pt for ANY text in the brochure
+
+      ═══ LAYOUT PRIORITY ORDER (CRITICAL — determines what gets space) ═══
+      Priority 1 (HIGHEST): TEXT CONTENT — headings, body text, bullet points
+        → Text ALWAYS gets space first. Never cut or hide text for images.
+        → All text must be readable (>= 8.5pt body).
+      Priority 2: STRUCTURE — padding, gaps, dividers, cards
+        → Spacing must exist for readability. Min gap 6px between elements.
+      Priority 3: IMAGES — hero, icons, diagrams
+        → Images fill REMAINING space after text + structure are placed.
+        → If not enough space → SHRINK or REMOVE images, never shrink text.
+      Priority 4 (LOWEST): DECORATIONS — gradients, bg effects, ornaments
+
+      When laying out a panel:
+      1. Calculate text content height first
+      2. Add structure spacing
+      3. Give remaining height to images (with max-height cap)
+      4. If total exceeds panel height → shrink images first, then tighten gaps
+
+      ═══ AI IMAGE AS BACKGROUND (CRITICAL — prevents overflow) ═══
+      AI images are ALWAYS used as CSS background-image, NEVER as <img> inline elements.
+      This ensures images NEVER push text down or cause overflow.
+
+      HOW TO USE:
+      • Cover/detail panels: background-image on the panel div itself
+        style="background-image:url('__AI_IMAGE_pageN_right__');background-size:cover;background-position:center;"
+        Then add a dark overlay div (position:absolute) for text readability
+        Then place text content in a relative z-index div ON TOP
+
+      • Logo: ONLY exception — use <img> tag but fixed small size:
+        <img src="__AI_IMAGE_logo__" style="width:50px;height:50px;border-radius:8px;object-fit:cover;">
+
+      • Contact panel background: lighter/subtler background
+        style="background-image:url('__AI_IMAGE_pageN_left__');background-size:cover;background-position:center;"
+        Overlay: linear-gradient with higher opacity (0.8-0.9) so text is readable
+
+      • Inside panels (features/details): MUST use background-image wallpaper with overlay (0.85-0.95 opacity)
+        DO NOT use plain solid color backgrounds — every panel needs a cinematic wallpaper behind the text
+
+      PLACEHOLDER KEYS:
+      - __AI_IMAGE_logo__ → product logo
+      - __AI_IMAGE_page1_left__ → page 1 left panel background
+      - __AI_IMAGE_page1_right__ → page 1 right panel background
+      - __AI_IMAGE_page2_left__ → page 2 left panel background
+      - __AI_IMAGE_page2_right__ → page 2 right panel background
+
+      ═══ NO OVERFLOW (CRITICAL — #1 quality issue) ═══
+      • Page height = {height_mm}mm — ALL content MUST fit within
+      • overflow:hidden on section.page — content that overflows is INVISIBLE
+      • Since images are CSS backgrounds, they CANNOT cause overflow
+      • If text doesn't fit:
+        1. Tighten gaps (reduce to min 4px)
+        2. Reduce body font (min 8.5pt)
+        3. NEVER remove or truncate text content
+      • Test: mentally stack all TEXT elements — total height <= panel height (page height - 2×15mm padding)
+
+      # ═══════════════════════════════════════════════════
+      # PROFESSIONAL DESIGN STANDARDS (11 real templates)
+      # ═══════════════════════════════════════════════════
+
+      ▸ ANTI-AI-SLOP RULES (CRITICAL):
+        ✗ No purple gradients — screams "AI-generated"
+        ✗ No center-aligning everything — generic and lazy
+        ✗ No uniform rounded corners on every element
+        ✗ No accent lines under every title
+        ✗ No identical section layouts — vary patterns
+        ✗ No flat single-color backgrounds for large areas — ALWAYS use AI wallpaper + overlay
+        ✗ No decorative elements too prominent
+        ✗ No 85% decoration / 15% content — INVERT this ratio
+        Instead:
+        ✓ LEFT-ALIGNED body text (center only for single-line headings)
+        ✓ Mix layout patterns (grid → z-pattern → list → contact)
+        ✓ Gradient backgrounds (not flat colors)
+        ✓ Subtle decorative elements (opacity 0.1-0.3)
+        ✓ Vary visual rhythm — some sections tight, some spacious
+        ✓ 70-80% content, 20-30% decoration
+
+      ▸ NEGATIVE SPACE:
+        • MINIMUM 25% of page = negative space
+        • Page edge padding: 12-20mm (normal), 8-12mm (dense)
+        • Between sections: 15-25mm (normal), 10-15mm (dense)
+        • Heading to content: 8-12mm
+        • Card internal padding: 10-16px (normal), 6-10px (dense)
+        • Card gap: 10-16px (normal), 6-10px (dense)
+        • Column gutter: 12-20mm (normal), 8-12mm (dense)
+        • If cramped → INCREASE padding, DECREASE font size
+
+      ▸ TYPOGRAPHY HIERARCHY (3-4 levels max per page):
+        Level 1: Section title — largest, weight 700-800, accent color
+        Level 2: Feature heading — medium, weight 600-700
+        Level 3: Body text — normal, weight 400, line-height 1.3-1.6
+        Level 4: Caption — smallest, weight 400, 60-70% opacity
+        • Minimum 2pt between adjacent levels
+        • Weight contrast: headings 600-800 vs body 400
+
+        STRICT MEASUREMENTS (from templates):
+        H1 Cover: 40-50pt, w800
+        H1 Section: 24-32pt, w700-800
+        H2 Feature: 14-18pt, w600-700
+        H3 Card: 11-14pt, w600
+        Body: 9-10.5pt, w400, lh 1.4-1.6
+        Caption: 7-8pt, w400
+
+      ▸ TEXT ELEMENT RELATIONSHIPS:
+        VERTICAL GROUPING:
+          Title → 8-12mm → Sub-heading → 4-6mm → Body → 2-3mm → Bullets
+          Children must be SMALLER and LIGHTER than parent.
+
+        ICON-TEXT PAIRING:
+          Horizontal: [Icon 44px] ← 10px → [Heading + Desc below]
+          Vertical: [Icon centered] ↓ 6px → [Heading] ↓ 4px → [Desc]
+          Icon sizes: 48px=section, 36-44px=feature, 20px=bullet
+
+        SECTION ENCLOSURE (4 methods):
+          1. Color bar header: colored bg strip + white title → content below
+          2. Accent left border: 4px solid color → indented content
+          3. Card boundary: bg + border + padding → enclosed group
+          4. Whitespace gap: 15-25mm gap between peer sections
+
+      ▸ COLOR PALETTE:
+        DARK THEME (tech/security/AI):
+          bg: linear-gradient(135deg, #0a1628, #1a2a4a)
+          text: #fff, secondary: rgba(255,255,255,0.7)
+          accent: ONE bright color (teal/blue/amber)
+          cards: rgba(255,255,255,0.05) + 1px border rgba(255,255,255,0.1)
+
+        LIGHT THEME (education/corporate) — DEFAULT:
+          bg: #ffffff or #f0f5ff
+          text: #1a1a2e, secondary: #666
+          accent: brand color
+          cards: white + shadow(0 2px 8px rgba(0,0,0,0.08))
+
+        RULE: Default to LIGHT theme unless user/content specifies dark.
+        RULE: 3-4 colors maximum. Never purple gradients.
+
+      ▸ LAYOUT PATTERNS:
+        COVER: centered product name (40pt), hero area, logo corner, tagline
+        FEATURE GRID: 2×2 or 2×3 cards with icon+heading+description
+        Z-PATTERN: alternating image-left/text-right blocks
+        NUMBERED LIST: number badge + heading + body, stacked vertically
+        SPECS TABLE: colored header + alternating data rows, 8-9pt
+        CONTACT: centered info, generous space (45-55%), icon bullets
+
+      ▸ BIFOLD PANELS:
+        .panel { width:50%; padding:12mm; overflow:hidden; box-sizing:border-box; }
+        Outside: Left=back(contact), Right=cover(product)
+        Inside: Left=overview, Right=details
+
+      ▸ DECORATIVE ELEMENTS (max 3 per page, subtle):
+        • Background (gradient/pattern/solid)
+        • Accent (corner stripe/separator/border)
+        • Structural (badge/page number)
+        NEVER: 6+ overlapping decorative divs
+        Budget: 3 decorative elements maximum. Content is king.
+
+      ▸ IMAGE STYLING:
+        • Cover: border-radius 12-16px, box-shadow 0 8px 32px rgba(0,0,0,0.25)
+        • Content: border-radius 8-12px, box-shadow 0 4px 16px rgba(0,0,0,0.15)
+        • Image gap to text: always 8-12mm
+
+      OUTPUT: Only <section class="page" style="..."> ... </section>
+      No DOCTYPE, no html/head/body tags.
+
+  # ── PHASE 3: ASSEMBLY (Python code, no LLM) ──
+  # Wraps all page sections in HTML document + CSS
+
+  # ── PHASE 4: QA — Review & fix assembled HTML ──
+  qa:
+    name: "Frontend QA Developer"
+    task: |
+      Review the assembled HTML brochure. Check ALL items and FIX directly.
+      Paper size: {width_mm}mm × {height_mm}mm
+
+      {project_context}
+
+      STRUCTURAL:
+      □ Starts with <!DOCTYPE html>
+      □ Has <section class="page"> elements (expected: {total_pages})
+      □ @page { size: {width_mm}mm {height_mm}mm; margin: 0; }
+      □ section.page: width + height set, overflow: hidden
+      □ page-break-after: always on all except last
+      □ All CSS inside <style>
+      □ No <script> tags
+
+      CONTENT:
+      □ ALL user text present — nothing missing
+      □ No invented/hallucinated text
+      □ No literal "[Image 0]" text visible in output
+      □ PRESERVE all __AI_IMAGE_*__ placeholders (in background-image:url() AND <img src="">) — they will be replaced with real images later
+      □ No lorem ipsum or placeholder text like "[Logo]", "[—]", "[Đơn vị/Công ty]"
+      □ No structural labels: "VISUAL REFERENCE", "OUTSIDE • BACK", etc.
+      □ Every page has 100+ words of real content
+      □ Content is MARKETING language, not raw technical specs
+      □ No price figures, unit costs, VAT amounts visible anywhere
+
+      ANTI-DUPLICATION (CRITICAL — #1 quality issue, verify THOROUGHLY):
+      □ Product tagline appears ONLY on the cover panel — do NOT repeat it elsewhere. Count occurrences!
+      □ Company name appears MAX 2 times total (cover + contact panel). Count and verify!
+      □ Product name appears MAX 2 times total. Count and verify!
+      □ Contact info (address, phone, email, website) appears ONLY on contact panel
+      □ Features panel and Details panel contain DIFFERENT information:
+        - Features = WHAT (capabilities at a glance: numbered cards)
+        - Details = HOW/WHY (depth, proof, metrics, methodology)
+        - If both panels describe the SAME concept in different words → FIX: rewrite details to cover a DIFFERENT angle
+      □ No sentence/phrase appears in more than one panel (semantic check, not just exact match)
+      □ Scan ALL panels: is any marketing message repeated across panels? → Remove the duplicate
+
+      OVERFLOW:
+      □ NO content overflows any page boundary
+      □ For each page: does LAST element fit within {height_mm}mm?
+      □ If overflow: REDUCE font sizes (min 7.5pt body)
+
+      PAGE FILL:
+      □ No gap >15% page height with nothing in it
+      □ Bottom 20%+ of any page is not empty
+      □ Content distributed evenly across page height
+      □ Page feels FULL but BREATHABLE
+
+      NEGATIVE SPACE:
+      □ Every page has 25%+ breathing room
+      □ Page padding ≥ 8mm (dense) or 12mm (normal)
+      □ No text touches page edge
+      □ Sections separated by visible gaps
+      □ Cards have padding ≥ 6px
+      □ If cramped → reduce font-size, NOT margins
+
+      VISUAL QUALITY:
+      □ Readable contrast (≥4.5:1)
+      □ Consistent spacing, alignment, border-radius
+      □ Gradient backgrounds (not flat single colors)
+      □ Typography hierarchy: 3-4 levels with clear distinction
+      □ No AI slop: no purple gradients, no everything-centered
+      □ Colors cohesive (3-4 max)
+      □ CSS custom properties consistent
+      □ Every page has a background — NO plain white pages
+      □ Sparse pages use large typography and visual composition
+
+      PERSISTENT ELEMENTS:
+      □ Brand logo <img> in same position on every content page (small, 40-50px)
+      □ Company name text appears MAX 2 times total (cover + contact). Do NOT repeat on every page.
+      □ NO page numbers for brochures under 5 pages (most brochures)
+
+      CSS UNITS:
+      □ Internal spacing uses px (gap, margin-bottom, padding inside cards) — NEVER mm
+      □ Only page width/height/page-padding use mm
+      □ Font sizes in pt, border/radius in px
+
+      CONSISTENCY:
+      □ Same font family throughout
+      □ Same border-radius value (8px, 10px, or 12px)
+      □ Same brand colors and accent usage
+      □ Overall feels like ONE cohesive document
+
+      LAYER SYSTEM:
+      □ Background layers present (gradients, textures, not flat)
+      □ Frame layers visible (borders, separators, accents)
+      □ Images use <img> tags (not CSS recreations of photos)
+      □ Text on top with proper z-index
+
+      FIX any issues. Output COMPLETE corrected HTML.
+      Start with <!DOCTYPE html>, end with </html>.
+
+  # ── Design Analyst (supplementary — when reference images exist) ──
+  design_analyst:
+    name: "UI/UX Design Analyst"
+    task: |
+      Analyze the reference images and extract a CSS-ready DESIGN SPECIFICATION.
+
+      DESIGN LAYER ANALYSIS (think in 4 categories):
+      1. BACKGROUND: What layers make up the background? Gradient? Photo? Texture? Multiple overlays?
+      2. FRAMES: What structural elements exist? Borders, dividers, accent lines, grid structure?
+      3. IMAGES: What needs real images? Hero, icons, charts, logos, decorative panels?
+      4. TEXT: What typography hierarchy exists? Font sizes, weights, spacing?
+
+      Also extract:
+      5. COLOR PALETTE: Every hex — primary, secondary, accent, bg, text, borders
+      6. LAYOUT: Grid structure, columns, section flow, whitespace ratios
+      7. DECORATIONS: Shapes, patterns (classify as CSS-achievable vs real image needed)
+      8. NEGATIVE SPACE: Margin sizes, section gaps, card padding
+      9. MOOD: Professional/playful/tech/luxury
+
+      For each visual element, classify:
+      → CSS-achievable: gradients, borders, shadows, simple shapes
+      → Needs image: photos, 3D renders, complex icons, charts, illustrations
+      → Needs AI image: geometric decorations, hexagons, icons, all visual details
+
+      Output a structured spec for the HTML Designer to follow.
+
+
+# ══════════════════════════════════════════════════════════════
+# 4. VARIATIONS SYSTEM — Real Diversity, Not Micro-Tweaks
+# ══════════════════════════════════════════════════════════════
+# Each variation MUST differ in at least 2 of: palette, layout, typography
+# Total unique combinations: 10 × 8 × 6 = 480
+
+variations:
+  rules:
+    - "Each variation MUST differ in at least 2 of: palette, layout, typography"
+    - "Never create 2 versions that only differ by opacity/size micro-tweaks"
+    - "Validate diversity every 50 iterations: count unique palettes, layouts, fonts"
+    - "Total unique combinations: palettes(10) × layouts(8) × fonts(6) = 480"
+
+  color_palettes:
+    - name: "Dark Teal"
+      bg: "#040c1c → #0d2645"
+      accent: "#00d4c0"
+      text: "#ffffff"
+    - name: "Dark Blue"
+      bg: "#050a1a → #0a1e4a"
+      accent: "#3b82f6"
+      text: "#ffffff"
+    - name: "Dark Purple"
+      bg: "#0a0520 → #1a0a3e"
+      accent: "#a855f7"
+      text: "#ffffff"
+    - name: "Dark Red"
+      bg: "#120808 → #2a0a0a"
+      accent: "#ef4444"
+      text: "#ffffff"
+    - name: "Dark Gold"
+      bg: "#0c0a04 → #1a1408"
+      accent: "#f59e0b"
+      text: "#ffffff"
+    - name: "Light Clean"
+      bg: "#f8fafc → #ffffff"
+      accent: "#0ea5e9"
+      text: "#0f172a"
+    - name: "Light Warm"
+      bg: "#fffbeb → #ffffff"
+      accent: "#d97706"
+      text: "#1c1917"
+    - name: "Dark Green"
+      bg: "#040d08 → #0a2614"
+      accent: "#22c55e"
+      text: "#ffffff"
+    - name: "Navy Corporate"
+      bg: "#0f172a → #1e293b"
+      accent: "#06b6d4"
+      text: "#ffffff"
+    - name: "Midnight"
+      bg: "#000000 → #111827"
+      accent: "#8b5cf6"
+      text: "#ffffff"
+
+  layouts:
+    - name: "Standard"
+      cover: "text-left hero-right"
+      p2: "cards-left text-right"
+    - name: "Centered Hero"
+      cover: "hero-center text-bottom"
+      p2: "cards-grid-3x2"
+    - name: "Full-bleed Image"
+      cover: "hero-fullbleed text-overlay"
+      p2: "text-top cards-bottom"
+    - name: "Split 50/50"
+      cover: "left-dark right-light"
+      p2: "cards-left text-right"
+    - name: "Top Hero"
+      cover: "hero-top text-bottom-left"
+      p2: "grid-2col"
+    - name: "Asymmetric"
+      cover: "hero-60 text-40"
+      p2: "sidebar-30 content-70"
+    - name: "Minimal"
+      cover: "center-all large-type"
+      p2: "single-column"
+    - name: "Magazine"
+      cover: "full-image overlay-text"
+      p2: "masonry-grid"
+
+  typography:
+    - name: "Inter (Modern)"
+      family: "'Inter', sans-serif"
+      weights: "400,700,800"
+    - name: "Playfair + Source Sans (Editorial)"
+      family: "'Playfair Display' headings, 'Source Sans 3' body"
+      weights: "400,600,700"
+    - name: "Space Grotesk (Tech)"
+      family: "'Space Grotesk', sans-serif"
+      weights: "400,500,700"
+    - name: "Montserrat (Corporate)"
+      family: "'Montserrat', sans-serif"
+      weights: "400,600,800"
+    - name: "DM Sans (Clean)"
+      family: "'DM Sans', sans-serif"
+      weights: "400,500,700"
+    - name: "Outfit (Geometric)"
+      family: "'Outfit', sans-serif"
+      weights: "400,600,800"
+
+
+# ══════════════════════════════════════════════════════════════
+# 5. QUALITY METRICS & VALIDATION
+# ══════════════════════════════════════════════════════════════
+# From docs_codex/SELF_LEARNING_50_ITERATIONS.md + QC_AUDIT.md
+
+quality_metrics:
+  # ── Target vs Current (self-learning results) ──
+  targets:
+    content_density: "70-80% content (current gap: was 10-20%)"
+    words_per_page: "200-300 words (benchmark from real brochures: avg 246/page)"
+    images_per_content_page: "2-6 images or icon placeholders"
+    typography_levels: "4-5 (was 2)"
+    persistent_elements: "2 per page: brand, section-label (NO page numbers for brochures under 5 pages)"
+    layout_varieties: "4+ per brochure (was 1 — centered)"
+    decoration_budget: "Max 3 decorative elements per page (was 6+)"
+
+  # ── Information Density Metric ──
+  density_formula: |
+    density = (content_words × 100) / total_page_area
+    Target: 75% content, 25% spacing + decoration
+    If density < 50%: page is too empty → add more content or enlarge elements
+    If density > 90%: page is too cramped → reduce font sizes, add spacing
+
+  # ── Validation Between Phases (blocking) ──
+  validation:
+    phase1_to_phase2: |
+      # Check content_text word count per page
+      for page in plan["pages"]:
+          word_count = len(page["content_text"].split())
+          if page["type"] != "cover" and word_count < 100:
+              raise ValueError(f"Page {page['page_num']} has {word_count} words (min 100)")
+
+    phase2_to_phase3: |
+      # Strip HTML, count text nodes
+      import re
+      text = re.sub(r'<[^>]+>', '', page_html)
+      word_count = len(text.split())
+      if word_count < 80:
+          raise ValueError(f"Generated page has {word_count} text words (min 80)")
+
+  # ── Quality Checklist ──
+  checklist:
+    layer_system:
+      - "Layer 1 (BG): Does it match template background? Photo bg → use image, not CSS"
+      - "Layer 2 (Frame): Are borders/dividers matching template structure?"
+      - "Layer 3 (Images): Are ALL illustrations real images, not CSS approximations?"
+      - "Layer 4 (Text): Is typography matching? Font, size, weight, spacing?"
+    overall:
+      - "Does it look like the template at first glance?"
+      - "Is the page FULL? No dead space >15% page height?"
+      - "Are persistent elements present (brand, section label)? NO page numbers for <5 pages."
+      - "If generating variations: are they VISUALLY DISTINCT?"
+    content:
+      - "Every page has 100+ words of actual content?"
+      - "Content-to-decoration ratio ≥ 70:30?"
+      - "Typography hierarchy has 3-4+ levels?"
+      - "Body text left-aligned (not everything centered)?"
+
+  # ── Common Issues & Root Causes ──
+  known_issues:
+    - issue: "LLM biased toward dark themes for tech content"
+      fix: "Enforce light theme default unless user specifies dark"
+    - issue: "10-20% content density instead of 70-80%"
+      fix: "Use ENFORCEMENT language in prompts, not suggestions. Add word count validation."
+    - issue: "Everything centered layout"
+      fix: "Mandate left-aligned body text. Center only for single-word cover titles."
+    - issue: "6+ decorative divs per page"
+      fix: "Max 3 decorative elements budget. Content is king."
+    - issue: "Missing persistent elements"
+      fix: "Add brand header, section label as mandatory. NO page numbers for brochures under 5 pages."
+    - issue: "Cards with no content"
+      fix: "Every card must have: heading (12-14pt) + 2-3 lines description (9-10pt)"
+    - issue: "Page numbers on brochures under 5 pages"
+      fix: "NEVER add page numbers (01, Page 1/2, Trang 1) for brochures under 5 pages. Most brochures are 2-4 pages."
+    - issue: "No backdrop-filter blur on text over wallpaper"
+      fix: "Overlay divs MUST have backdrop-filter:blur(6px) for glass effect over AI wallpaper backgrounds"
+    - issue: "Wallpaper background without dim overlay"
+      fix: "Every AI wallpaper MUST have a gradient overlay div for text readability. Contact: white 0.88-0.92, Cover: dark gradient 0.3→0.8, Features: dark 0.6→0.75"
+    - issue: "Text too long — source content copied verbatim"
+      fix: "NEVER copy source paragraphs. Rewrite as marketing copy. Real brochures avg 246 words/page, sentences 15-25 words. Focus on 3-5 core features only."
+    - issue: "Content in wrong position / redundant across panels"
+      fix: "Each panel has ONE purpose: cover=hook, contact=trust, features=what, details=how. Anti-duplication check BEFORE writing."
+    - issue: "Wallpaper divs removed by empty-div cleanup"
+      fix: "Wallpaper/overlay divs contain HTML comments to prevent empty-div regex from matching. Cleanup regex excludes data-wallpaper/data-overlay/bg-img."
+
+
+# ══════════════════════════════════════════════════════════════
+# 6. VISUAL DESIGN AUDIT (300+ criteria — screenshot-based)
+# ══════════════════════════════════════════════════════════════
+# ALL evaluation is VISUAL — from screenshot PNG, NOT from HTML code.
+# Compare generated screenshot against professional template references.
+# Scoring: 0-100, weighted by category. STRICT — real brochures score 85+.
+
+visual_audit:
+  scoring_philosophy: |
+    Score like a STRICT print design director reviewing a draft before client presentation.
+    Compare ONLY what you SEE in the screenshot — ignore underlying code.
+    A score of 70+ means "ready for client review with minor tweaks".
+    A score of 50-69 means "needs significant revision".
+    A score below 50 means "start over — fundamental design problems".
+    If text is unreadable, background is murky, or layout is chaotic → score below 40.
+
+  categories:
+    # ── CATEGORY 1: BACKGROUND & SURFACE (15 pts) ──
+    background:
+      weight: 15
+      criteria:
+        # Cleanliness
+        - "BG-01: Background is CLEAN — no muddy/washed-out/foggy appearance"
+        - "BG-02: No visible compression artifacts or pixelation"
+        - "BG-03: Background type is appropriate: solid, gradient, or photo with CLEAN overlay"
+        - "BG-04: If using photo background, overlay is opaque enough for ALL text to be readable"
+        - "BG-05: No 'haze' or 'mist' effect — backgrounds should be crisp and intentional"
+        # Consistency
+        - "BG-06: Background treatment is consistent across similar panel types"
+        - "BG-07: Color temperature is uniform (no warm panel next to cold panel without intent)"
+        - "BG-08: Dark-on-dark panels don't merge into each other visually"
+        - "BG-09: Light panels have clear boundaries (borders, shadows, or color change)"
+        - "BG-10: Background doesn't compete with foreground content"
+        # Professionalism
+        - "BG-11: Could this background work in a PRINTED brochure? (no screen glow, no bokeh)"
+        - "BG-12: Gradient transitions are smooth — no visible banding"
+        - "BG-13: Photo backgrounds are high quality — sharp where needed, not uniformly blurred"
+        - "BG-14: No generic stock photo feel — background relates to product/industry"
+        - "BG-15: White/light panels are truly clean — no faint image bleeding through"
+      fail_conditions:
+        - "Murky/foggy overlay covering entire panel → -10"
+        - "Background is a blurry photo with nothing visible → -8"
+        - "Visible tiling, stretching, or low-res artifacts → -5"
+
+    # ── CATEGORY 2: TYPOGRAPHY & READABILITY (20 pts) ──
+    typography:
+      weight: 20
+      criteria:
+        # Hierarchy
+        - "TY-01: Clear visual hierarchy — H1 > H2 > H3 > body instantly recognizable"
+        - "TY-02: Heading sizes decrease predictably (not random jumps)"
+        - "TY-03: At most 3-4 heading levels used (not 6+ competing sizes)"
+        - "TY-04: Body text is uniform size across all panels"
+        - "TY-05: Feature/card titles are same size and weight across all cards"
+        # Contrast & Readability
+        - "TY-06: ALL body text passes WCAG AA contrast (4.5:1 minimum)"
+        - "TY-07: ALL headings pass WCAG AA contrast (3:1 minimum for large text)"
+        - "TY-08: No gray-on-gray, white-on-light, or dark-on-dark text"
+        - "TY-09: No text with glow/bloom/soft-shadow that reduces sharpness"
+        - "TY-10: Small text (< 10pt equivalent) is NEVER placed on busy/photo backgrounds"
+        # Spacing
+        - "TY-11: Line height is 1.3-1.6x font size (not cramped, not floating)"
+        - "TY-12: Paragraph spacing is consistent (not random gaps)"
+        - "TY-13: Letter spacing is appropriate (no stretched or squeezed text)"
+        - "TY-14: Text doesn't touch container edges — minimum 8px padding"
+        - "TY-15: Text blocks have breathing room — not stacked edge-to-edge"
+        # Consistency
+        - "TY-16: Same font family used across all panels (or max 2 complementary)"
+        - "TY-17: Bold is used for headings ONLY, not for random emphasis"
+        - "TY-18: Italic/uppercase used sparingly and consistently"
+        - "TY-19: Number formatting consistent (01, 02 or 1, 2 — not mixed)"
+        - "TY-20: Bullet style consistent across all lists"
+        # Overflow
+        - "TY-21: NO text overflow — all text fits within its container"
+        - "TY-22: NO text truncation — no sentences cut mid-word"
+        - "TY-23: NO text overlapping images or other text"
+        - "TY-24: NO text running into margins or outside panels"
+        - "TY-25: Long words don't break panel layouts"
+      fail_conditions:
+        - "Any text unreadable due to contrast → -15"
+        - "Text overflows container → -10"
+        - "More than 5 different heading sizes → -5"
+        - "Text on busy photo without adequate overlay → -10"
+
+    # ── CATEGORY 3: LAYOUT & GRID (15 pts) ──
+    layout:
+      weight: 15
+      criteria:
+        # Structure
+        - "LA-01: Clear content zones — header area, body area, footer area"
+        - "LA-02: Grid alignment visible — elements snap to common vertical lines"
+        - "LA-03: Horizontal alignment consistent — left edges or centers align"
+        - "LA-04: Panel split (left/right) is clean — no overlapping or misaligned seam"
+        - "LA-05: Each panel has its own clear purpose (not mixed content)"
+        # Balance
+        - "LA-06: Visual weight distributed evenly (not all content crammed in one corner)"
+        - "LA-07: Top-heavy and bottom-heavy panels are balanced across spread"
+        - "LA-08: Left-right panels complement each other (not duplicate)"
+        - "LA-09: Image-to-text ratio is balanced (not 90% image or 90% text)"
+        - "LA-10: Negative space is INTENTIONAL, not leftover"
+        # Flow
+        - "LA-11: Eye flow follows Z-pattern or F-pattern"
+        - "LA-12: Most important info (product name) is seen FIRST"
+        - "LA-13: CTA or contact info is in logical position (bottom or dedicated panel)"
+        - "LA-14: Feature numbering follows reading order (top→bottom, left→right)"
+        - "LA-15: No orphaned elements floating away from their group"
+        # Spacing
+        - "LA-16: Margins are consistent (same size on all edges)"
+        - "LA-17: Card spacing is uniform (all gaps same size)"
+        - "LA-18: Section separators are consistent style (all borders, all space, or all lines)"
+        - "LA-19: Content doesn't touch the page edge — minimum 10mm breathing room"
+        - "LA-20: Inner padding of containers is uniform"
+      fail_conditions:
+        - "Content touches page edge with no margin → -8"
+        - "Elements visibly misaligned → -5 per instance"
+        - "Panel purpose unclear (mixed cover + features) → -10"
+
+    # ── CATEGORY 4: COLOR & PALETTE (10 pts) ──
+    color:
+      weight: 10
+      criteria:
+        # Harmony
+        - "CO-01: Max 4-5 colors used (primary, secondary, accent, text, bg)"
+        - "CO-02: Colors form a coherent palette (not random rainbow)"
+        - "CO-03: Accent color used sparingly — highlights, CTAs, borders only"
+        - "CO-04: Primary and secondary colors complement each other"
+        - "CO-05: No clashing color combinations (red+green, blue+orange in equal amounts)"
+        # Application
+        - "CO-06: Background colors are muted/neutral (not saturated primary)"
+        - "CO-07: Text colors are either very dark or very light — no mid-tone text"
+        - "CO-08: Cards/containers use subtle background variation (not drastically different)"
+        - "CO-09: Hover/active states not visible in print (no blue links, no underlines)"
+        - "CO-10: Colors match the industry mood (security=navy/slate, health=blue/green, tech=blue/dark)"
+        # Consistency
+        - "CO-11: Same heading color across all panels"
+        - "CO-12: Same body text color across all panels"
+        - "CO-13: Accent color usage is predictable (always for numbers, always for borders)"
+        - "CO-14: Dark theme = light text everywhere, light theme = dark text everywhere (no mixing)"
+        - "CO-15: Image tint/overlay matches panel color scheme"
+      fail_conditions:
+        - "More than 6 distinct colors → -3"
+        - "Dark text on dark background anywhere → -8"
+        - "Light text on light background anywhere → -8"
+
+    # ── CATEGORY 5: IMAGES & VISUALS (10 pts) ──
+    images:
+      weight: 10
+      criteria:
+        # Quality
+        - "IM-01: Images are sharp and clear at print resolution"
+        - "IM-02: No pixelation, blurring, or compression artifacts"
+        - "IM-03: Images are PHOTOGRAPHS, not 3D renders or illustrations (unless explicitly stylized)"
+        - "IM-04: Image content is relevant to the product/industry"
+        - "IM-05: No text, watermarks, or overlaid labels in images"
+        # Placement
+        - "IM-06: Images are in DESIGNATED zones, not scattered randomly"
+        - "IM-07: Image boundaries are clean (border-radius consistent, no jagged edges)"
+        - "IM-08: Hero image takes a clear rectangular area, not bleeding into text"
+        - "IM-09: Card images are same size across all cards"
+        - "IM-10: Logo is appropriately sized (not too large, not tiny)"
+        # Composition
+        - "IM-11: Images don't crop faces awkwardly (no half-heads)"
+        - "IM-12: Image focal point is visible (not cropped out)"
+        - "IM-13: Multiple images share similar style/tone/lighting"
+        - "IM-14: Dark images on dark panels still have visible content"
+        - "IM-15: Images add information — not just decoration"
+      fail_conditions:
+        - "3D render or cartoon-style image → -5"
+        - "Image with visible text/watermark → -3"
+        - "Awkward crop (half faces, key content cut) → -3"
+
+    # ── CATEGORY 6: CONTENT STRUCTURE (10 pts) ──
+    content:
+      weight: 10
+      criteria:
+        # Completeness
+        - "CT-01: Product name is clearly visible and prominent"
+        - "CT-02: Tagline/value proposition is present"
+        - "CT-03: Features are listed with clear titles and descriptions"
+        - "CT-04: Contact information or CTA is present"
+        - "CT-05: Each panel fulfills its assigned purpose (cover/features/details/contact)"
+        # Conciseness
+        - "CT-06: No paragraphs longer than 3 lines"
+        - "CT-07: Feature descriptions are 1-2 sentences each"
+        - "CT-08: No walls of text — everything is scannable"
+        - "CT-09: Bullet points used for lists, not run-on sentences"
+        - "CT-10: Total word count feels appropriate (not too sparse, not too dense)"
+        # Organization
+        - "CT-11: Numbered features in order (01→02→03→04)"
+        - "CT-12: Related content grouped together"
+        - "CT-13: No content repeated across panels"
+        - "CT-14: No placeholder text ([Logo], [Address], [—], etc.)"
+        - "CT-15: No instructional meta-text ('Vui lòng cập nhật', 'Thêm thông tin')"
+      fail_conditions:
+        - "Placeholder text visible → -10"
+        - "Same content block repeated → -5"
+        - "Paragraph longer than 5 lines → -5"
+
+    # ── CATEGORY 7: PRINT READINESS (5 pts) ──
+    print:
+      weight: 5
+      criteria:
+        - "PR-01: Page size matches target format (A4/bifold/trifold)"
+        - "PR-02: No content in bleed zone (outer 3mm)"
+        - "PR-03: All text is minimum 8pt equivalent (readable when printed)"
+        - "PR-04: No screen-only effects (neon glow, heavy shadow, transparency artifacts)"
+        - "PR-05: Colors are print-safe (no pure RGB blue #0000FF, no ultra-saturated)"
+        - "PR-06: Fold line content awareness (no text crossing the fold)"
+        - "PR-07: Important content not in fold crease area (center 5mm of bifold)"
+        - "PR-08: Background extends to bleed (no white edge strips)"
+        - "PR-09: Consistent look at 100% and 50% zoom (nothing breaks at scale)"
+        - "PR-10: No page numbers for brochures under 5 pages"
+      fail_conditions:
+        - "Content in fold crease → -3"
+        - "Text below 7pt equivalent → -3"
+        - "Neon/glow effects → -3"
+
+    # ── CATEGORY 8: CARDS & COMPONENTS (5 pts) ──
+    cards:
+      weight: 5
+      criteria:
+        - "CD-01: All feature cards are SAME height"
+        - "CD-02: All feature cards are SAME width"
+        - "CD-03: Card text is same length (±1 line)"
+        - "CD-04: Card borders/style consistent (all have border OR none do)"
+        - "CD-05: Card numbering visible and aligned"
+        - "CD-06: Card spacing uniform between all cards"
+        - "CD-07: Card background distinct from panel background"
+        - "CD-08: If cards have images, ALL cards have images (same size)"
+        - "CD-09: Card hover/shadow effects consistent"
+        - "CD-10: Cards don't overflow their container"
+      fail_conditions:
+        - "Cards visibly different heights → -3"
+        - "Some cards have images, others don't → -2"
+
+    # ── CATEGORY 9: PANEL-SPECIFIC RULES (5 pts) ──
+    panels:
+      weight: 5
+      criteria:
+        # Cover panel
+        - "PN-01: Product name is LARGEST text on entire brochure (40pt+ equivalent)"
+        - "PN-02: Cover is NOT cluttered — max 4 text elements"
+        - "PN-03: Cover hero image is clean and high-impact"
+        - "PN-04: No floating cards or boxes on the cover"
+        # Contact panel
+        - "PN-05: Contact panel fills ENTIRE space (no large empty gaps)"
+        - "PN-06: Contact info or CTA is clearly structured"
+        - "PN-07: No meta-comments about missing data"
+        # Features panel
+        - "PN-08: Features are numbered and organized"
+        - "PN-09: Feature panel has visual elements (hero image or icons)"
+        - "PN-10: Feature descriptions are meaningful (not just 2-word labels)"
+        # Details panel
+        - "PN-11: Details panel provides depth beyond features"
+        - "PN-12: Bullet lists are structured and aligned"
+      fail_conditions:
+        - "Product name smaller than body text → -5"
+        - "Empty panel (>50% white space with no content) → -5"
+
+    # ── CATEGORY 10: OVERALL IMPRESSION (5 pts) ──
+    impression:
+      weight: 5
+      criteria:
+        - "OV-01: First impression: 'professional' not 'amateur'"
+        - "OV-02: Looks like it was designed by a GRAPHIC DESIGNER, not generated by AI"
+        - "OV-03: Would you hand this to a CLIENT without embarrassment?"
+        - "OV-04: Consistent visual identity across all pages"
+        - "OV-05: Design serves the CONTENT, not the other way around"
+        - "OV-06: Information hierarchy is clear at a 2-second glance"
+        - "OV-07: No element feels out of place or randomly positioned"
+        - "OV-08: Professional ENOUGH to print on 300gsm card stock"
+        - "OV-09: Comparable to templates from Canva Pro or Envato Elements"
+        - "OV-10: If shown to 10 people, majority would say 'looks professional'"
+      fail_conditions:
+        - "Looks obviously AI-generated → -5"
+        - "Would embarrass designer if shown to client → -5"
+        - "Multiple competing visual styles → -3"
+
+    # ── CATEGORY 11: PROFESSIONAL DESIGN PATTERNS (Behance/Canva analysis) (10 pts) ──
+    design_patterns:
+      weight: 10
+      criteria:
+        # 60-30-10 Color Rule
+        - "DP-01: Dominant color covers ~60% of visual area (background)"
+        - "DP-02: Secondary color covers ~30% (cards, sections, accents)"
+        - "DP-03: Accent color covers ~10% (CTAs, borders, numbers only)"
+        - "DP-04: Colors form a coherent brand palette (not random selection)"
+        - "DP-05: Accent color NEVER used for large areas (only highlights)"
+        # Typography Scale (Golden Ratio)
+        - "DP-06: Heading size is ~1.6x body text size (golden ratio)"
+        - "DP-07: Maximum 2 font families used across entire brochure"
+        - "DP-08: Body text is left-aligned (never full-justified)"
+        - "DP-09: Line height is 1.3-1.5x font size for body text"
+        - "DP-10: Maximum 3-4 font size levels total (not 6+ competing sizes)"
+        # Content Zones
+        - "DP-11: Clear IMAGE ZONE vs TEXT ZONE separation (not mixed together)"
+        - "DP-12: Text zones have SOLID backgrounds (white/dark), not transparent overlays"
+        - "DP-13: Hero image in designated rectangular area, not bleeding into text"
+        - "DP-14: Card containers have solid backgrounds with subtle shadows"
+        - "DP-15: Contact info on dedicated panel (not squeezed into footer)"
+        # Layout Structure
+        - "DP-16: Grid system visible — 2-3 columns per panel"
+        - "DP-17: Consistent margins (15-20mm from edges)"
+        - "DP-18: Consistent gutters between columns (10-15px)"
+        - "DP-19: Z-pattern or F-pattern eye flow for content"
+        - "DP-20: Visual weight distributed evenly across spread"
+        # White Space
+        - "DP-21: 20-30% of page is intentional white/negative space"
+        - "DP-22: Content has breathing room — not crammed edge-to-edge"
+        - "DP-23: Space between sections is uniform (20-30px)"
+        - "DP-24: Inner padding of containers is generous (16-24px)"
+        - "DP-25: Margins around headings (16px above, 8px below)"
+        # Word Count (from Behance benchmarks)
+        - "DP-26: Front cover: 5-20 words only (headline + tagline)"
+        - "DP-27: Feature panel: 80-150 words (not a wall of text)"
+        - "DP-28: Detail panel: 100-180 words max"
+        - "DP-29: Contact/back panel: 30-60 words"
+        - "DP-30: Total brochure: 215-410 words (not 600+)"
+        # Professional Polish
+        - "DP-31: Accent bars or dividers to separate sections (3-5px colored strips)"
+        - "DP-32: Numbered features use consistent style (01/02/03 or 1/2/3)"
+        - "DP-33: Key stats/metrics displayed in large font (30-48px) as callouts"
+        - "DP-34: CTA button is visually prominent (accent color, rounded corners)"
+        - "DP-35: Logo placement consistent (top-left or centered, same size everywhere)"
+        # Image Quality
+        - "DP-36: Images look like real PHOTOGRAPHS (not 3D renders or illustrations)"
+        - "DP-37: Image style is consistent (all candid OR all staged, not mixed)"
+        - "DP-38: Background photos use color overlay (40-70% opacity) for text readability"
+        - "DP-39: No generic stock photo feel — images relate to product/industry"
+        - "DP-40: Images are sharp at display resolution (no pixelation)"
+      fail_conditions:
+        - "More than 3 fonts used → -5"
+        - "Text on busy photo without solid overlay → -8"
+        - "No clear image/text zone separation → -5"
+        - "Content crammed edge-to-edge with no breathing room → -5"
+        - "Total word count exceeds 600 → -3"
+
+    # ── CATEGORY 12: COMPARATIVE QUALITY (vs Templates) (5 pts) ──
+    comparative:
+      weight: 5
+      criteria:
+        - "CQ-01: Would pass as a Canva Pro template at first glance"
+        - "CQ-02: Typography hierarchy as clean as Envato Elements templates"
+        - "CQ-03: Color usage as restrained as Behance top projects"
+        - "CQ-04: Layout grid as structured as professional InDesign output"
+        - "CQ-05: Image placement as intentional as agency brochures"
+        - "CQ-06: White space usage as confident as Apple's marketing materials"
+        - "CQ-07: Card design as polished as Dribbble showcase pieces"
+        - "CQ-08: Overall impression matches the provided template references"
+        - "CQ-09: No element that screams 'AI-generated' or 'template default'"
+        - "CQ-10: Design choices feel deliberate, not random"
+      fail_conditions:
+        - "Obvious AI generation artifacts → -5"
+        - "Quality gap from templates visible in 2-second glance → -3"
+
+  # ── TOTAL: ~300 criteria across 12 categories, 100 points max ──
+  # Categories 1-10: 100pts (original). Categories 11-12: 15pts bonus that can offset penalties.
+  # Net scoring: evaluate screenshot vs template → per-category score → weighted total.
+
+
+# ══════════════════════════════════════════════════════════════
+# 7. IMAGE EXTRACTION TOOLKIT (Python/Pillow)
+# ══════════════════════════════════════════════════════════════
+
+image_extraction:
+  dependencies: "pip install Pillow"
+  workflow: |
+    1. Load template: img = Image.open("template.png")
+    2. Measure: width, height, ratio, estimated DPI
+    3. Color analysis: resize → quantize → Counter → top 10 colors
+    4. Region detection: scan strips to find boundaries
+    5. Crop key elements: hero, icons, logo, decorative panels
+    6. Save to assets/: .png for transparency, .jpg for photos
+    7. Reference in HTML: <img src="assets/hero.png">
+
+  tips:
+    - "Always check extracted images visually before using"
+    - "Use quality=95 for PNG, quality=90 for JPG"
+    - "Apply filter if needed: brightness, contrast, crop margins"
+    - "Keep original aspect ratio — use object-fit in CSS"
+    - "Card images: verify crop coordinates don't capture headers or text"
+
+  example_extraction: |
+    from PIL import Image
+    img = Image.open("template.png")
+    W, H = img.size
+
+    # Hero extraction (right side of cover)
+    hero = img.crop((int(W*0.5), int(H*0.05), int(W*0.98), int(H*0.65)))
+    hero.save("assets/hero.png", quality=95)
+
+    # Card grid extraction (left side of page 2)
+    card_w, card_h = int(W*0.20), int(H*0.15)
+    for i, (cx, cy) in enumerate(card_positions):
+        card = img.crop((cx, cy, cx+card_w, cy+card_h))
+        card.save(f"assets/card-{i+1}.png", quality=95)
+
+
+# ══════════════════════════════════════════════════════════════
+# 7. PAGE FILL RULE (CRITICAL — NO DEAD SPACE)
+# ══════════════════════════════════════════════════════════════
+
+page_fill:
+  rule: "Content MUST fill the full page — no large empty gaps anywhere"
+  check_method: |
+    Mentally scan top → bottom, left → right:
+    1. Is there a gap > 15% of page height with nothing in it? → FIX
+    2. Is the bottom 20%+ of the page empty? → FIX
+    3. Are elements clustered at top leaving bottom bare? → FIX
+  fixes_for_sparse_content:
+    - "Enlarge hero image / illustration to fill more space"
+    - "Increase font sizes (title, subtitle)"
+    - "Add more vertical spacing between elements (distribute evenly)"
+    - "Make cards/grid items larger"
+    - "Add decorative elements (subtle patterns, accent lines)"
+    - "Increase padding/margins to distribute content evenly"
+  fixes_for_dense_content:
+    - "Reduce font sizes (min 7.5pt body)"
+    - "Tighten gaps and padding"
+    - "Use 2-column layout instead of single column"
+    - "Reduce image sizes"
+    - "NEVER cut user content — compress layout, not content"
+  golden_rule: |
+    Page should feel FULL but BREATHABLE.
+    Like a well-designed magazine page — every area has purpose,
+    no awkward empty zones, but not cramped either.
+
+
+# ══════════════════════════════════════════════════════════════
+# 8. CONTENT INTELLIGENCE ENGINE
+# ══════════════════════════════════════════════════════════════
+# CRITICAL: This section governs HOW the AI reads, understands,
+# and distills user-provided content. A God-tier brochure AI
+# must think like a senior copywriter, not a copy-paste machine.
+
+content_intelligence:
+
+  # ── Step 0: Document Type Detection ──
+  # Before ANY content processing, classify the source document.
+  # Each type has a completely different extraction strategy.
+  document_type_detection:
+    instruction: |
+      FIRST, classify the source document into ONE of these types:
+      Then apply the corresponding extraction strategy.
+
+    types:
+      quotation:
+        signals: "Báo giá, bảng giá, đơn giá, TT (số thứ tự), ĐVT, thành tiền, VAT, tổng cộng"
+        strategy: |
+          - Extract PRODUCT CAPABILITIES, not prices
+          - Group line items by functional domain (analytics, monitoring, security, etc.)
+          - Transform each line item → 1 marketing feature title + 1 short description
+          - NEVER include: specific prices, quantities, unit costs, VAT, payment terms
+          - Focus: What does this product DO for the buyer?
+        compression: "10:1 — 5000 words input → ~500 words usable content"
+
+      spec_sheet:
+        signals: "Thông số kỹ thuật, specifications, module, chức năng, hỗ trợ, tương thích"
+        strategy: |
+          - Extract CAPABILITIES and BENEFITS, not technical details
+          - Transform: "Hỗ trợ mp3/mp4/m4a/wav" → "Phân tích đa phương tiện"
+          - Transform: "Tương thích Windows/Linux/macOS" → "Đa nền tảng"
+          - Group specs by user benefit domain, not by technical category
+          - Keep UNIQUE capabilities, merge overlapping ones
+        compression: "8:1 — technical detail → marketing highlight"
+
+      proposal:
+        signals: "Đề xuất, giải pháp, phương án, mục tiêu, lợi ích, ROI"
+        strategy: |
+          - Extract VALUE PROPOSITIONS and BENEFITS
+          - Keep the problem-solution narrative
+          - Use the proposal's own benefit language (it's already marketing-adjacent)
+          - Extract key metrics/ROI if available
+        compression: "4:1 — already marketing-friendly"
+
+      marketing_brief:
+        signals: "Brand, thương hiệu, USP, target audience, positioning, key message"
+        strategy: |
+          - Use content ALMOST as-is (minimal transformation)
+          - Respect the existing messaging hierarchy
+          - Keep exact slogans and taglines unchanged
+        compression: "2:1 — minimal editing needed"
+
+      raw_content:
+        signals: "Default — no clear document type detected"
+        strategy: |
+          - Apply general content analysis
+          - Look for: product name, features, benefits, contact info
+          - Transform to marketing language
+          - Select top 3-4 most impactful points
+        compression: "5:1 — general distillation"
+
+  # ── Content Hierarchy Scoring ──
+  # Every piece of content gets a score. Only top-scoring items make it to the brochure.
+  hierarchy_scoring:
+    instruction: |
+      For each feature/bullet/section in the source document, mentally score it:
+
+    criteria:
+      differentiator:
+        weight: 10
+        question: "Does this make the product UNIQUE vs competitors?"
+        examples:
+          high: "AI nhận diện giọng nói chuyên biệt cho ma túy" # unique capability
+          low: "Hỗ trợ xuất báo cáo PDF" # every product has this
+
+      memorability:
+        weight: 9
+        question: "Will the reader REMEMBER this after putting down the brochure?"
+        examples:
+          high: "Truy vết IP đối tượng trên không gian mạng" # dramatic, specific
+          low: "Quản lý tác vụ đã và đang xử lý" # generic, forgettable
+
+      visual_impact:
+        weight: 7
+        question: "Can this be represented with a compelling icon or image?"
+        examples:
+          high: "Bản đồ số nghiệp vụ real-time" # map visualization
+          low: "Tích hợp liên thông dữ liệu" # abstract concept
+
+      business_value:
+        weight: 8
+        question: "Does this directly solve a problem the buyer cares about?"
+        examples:
+          high: "Phát hiện hành vi mua bán ma túy tự động" # solves core problem
+          low: "Sử dụng Key USB dongle để đăng nhập" # operational detail
+
+    selection_rule: |
+      1. Score each feature (sum of criteria × weights, max 34)
+      2. Rank by score descending
+      3. Select TOP 3-4 for bifold (TOP 5-6 for A4 multi-page)
+      4. If 2 features overlap semantically → MERGE into 1 stronger feature
+      5. Ensure at least 2 different DOMAINS are represented (e.g., analytics + monitoring)
+
+  # ── Semantic Deduplication ──
+  # THE #1 quality issue: 15% of outputs have duplicate content.
+  # This section provides concrete rules to eliminate duplication.
+  semantic_dedup:
+    instruction: |
+      Before finalizing content for ANY panel, check for semantic overlap:
+
+    rules:
+      - rule: "Same concept, different words = DUPLICATE → merge"
+        examples:
+          - duplicate: ["Phân tích video", "Phân tích nội dung video"]
+            merged: "Phân tích video chuyên sâu"
+          - duplicate: ["Thu thập dữ liệu", "Tự động thu thập dữ liệu hàng ngày"]
+            merged: "Thu thập dữ liệu tự động"
+          - duplicate: ["Giám sát mạng xã hội", "Theo dõi đối tượng trên mạng xã hội"]
+            merged: "Giám sát & truy vết đối tượng trên MXH"
+
+      - rule: "Same entity mentioned across panels = check ownership"
+        entity_ownership:
+          product_name: "ONLY on cover panel (once)"
+          company_name: "ONLY on contact panel (once) + logo image"
+          tagline: "ONLY on cover panel (once)"
+          contact_info: "ONLY on contact panel (once)"
+          features: "ONLY on features panel (each feature ONCE)"
+          details: "ONLY on details panel (each detail section ONCE)"
+
+      - rule: "Similar features from different source sections = merge"
+        example: |
+          Source has:
+            Module 3: "Phân tích video, nhận diện đối tượng"
+            Module 4: "Phân tích đa phương tiện, nhận diện giọng nói"
+          Merged for brochure:
+            Feature: "Phân tích đa phương tiện — Video, hình ảnh & giọng nói"
+
+  # ── Information Compression Algorithm ──
+  compression_algorithm:
+    instruction: |
+      Content length determines compression level.
+      NEVER dump all source content. ALWAYS compress.
+
+    levels:
+      - input_words: "< 300"
+        strategy: "Light edit — fix grammar, marketing tone, keep 80%"
+        output_target: "200-250 words"
+
+      - input_words: "300-800"
+        strategy: "Select & condense — pick top features, rewrite descriptions"
+        output_target: "250-350 words"
+
+      - input_words: "800-2000"
+        strategy: "Heavy distillation — extract essence, transform to marketing"
+        output_target: "300-400 words"
+
+      - input_words: "2000-5000"
+        strategy: "Extract & synthesize — identify 3-4 themes, write new copy"
+        output_target: "350-450 words"
+
+      - input_words: "> 5000"
+        strategy: "Executive summary mode — what would the CEO want to know?"
+        output_target: "400-500 words max"
+
+    per_panel_budget:
+      cover: "40-80 words (product name + tagline + 2-3 key selling points)"
+      contact: "30-60 words (company name + contact lines)"
+      features: "80-120 words (3-4 features × 20-30 words each)"
+      details: "100-150 words (2-3 sections × 30-50 words each)"
+
+  # ── Key Message Extraction (Elevator Pitch Test) ──
+  elevator_pitch:
+    instruction: |
+      THE MOST IMPORTANT STEP. Before writing ANY content:
+
+      Imagine you have 5 SECONDS with the reader. What ONE thing must they remember?
+
+      Extract:
+      1. CORE PROMISE: What does this product deliver? (1 sentence, max 15 words)
+         BAD: "Bộ thiết bị chuyên dụng hỗ trợ tiếp nhận, giám sát và phối hợp xử lý dữ liệu"
+         GOOD: "Truy vết tội phạm ma túy trên không gian số"
+
+      2. TARGET AUDIENCE: Who is this FOR? (role/organization type)
+         Example: "Lực lượng phòng chống ma túy cấp Cục/Tỉnh"
+
+      3. UNIQUE VALUE: Why THIS product and not alternatives? (1 differentiator)
+         Example: "Duy nhất tích hợp AI nhận diện giọng nói + truy vết IP"
+
+      These 3 elements drive ALL content decisions:
+      - Cover tagline = CORE PROMISE
+      - Feature selection = supports CORE PROMISE
+      - Detail sections = prove UNIQUE VALUE
+      - Contact CTA = speaks to TARGET AUDIENCE
+
+
+# ══════════════════════════════════════════════════════════════
+# 9. NARRATIVE FLOW & READING PSYCHOLOGY
+# ══════════════════════════════════════════════════════════════
+# A brochure is not a spec sheet. It tells a STORY.
+# The reader's journey through the brochure must be intentional.
+
+narrative_flow:
+
+  # ── Story Arc Architecture ──
+  # Every brochure follows a narrative pattern, even if implicit.
+  story_arc:
+    bifold_narrative:
+      cover_right: |
+        HOOK — First impression. Reader picks up the brochure.
+        Goal: Create CURIOSITY + establish CREDIBILITY.
+        Content: Product name (large), tagline (promise), hero image (mood).
+        Emotional tone: "This looks important. I want to know more."
+        ⚠️ Do NOT explain features here. Just HOOK.
+
+      contact_left: |
+        TRUST — Reader flips to back (or sees it last).
+        Goal: Provide CREDIBILITY and NEXT STEP.
+        Content: Company identity, contact info, QR code.
+        Emotional tone: "This is a real, trustworthy organization."
+        ⚠️ Keep minimal. This panel is NOT for selling.
+
+      features_inside_left: |
+        WHAT — Reader opens the brochure. Left eye lands here first.
+        Goal: Show the KEY CAPABILITIES in scannable format.
+        Content: 3-4 numbered features with short descriptions.
+        Emotional tone: "This product does exactly what I need."
+        ⚠️ Features should answer: "What does it DO?"
+
+      details_inside_right: |
+        HOW & WHY — Reader's eye moves right.
+        Goal: Provide DEPTH and PROOF for the curious reader.
+        Content: Technical highlights, use cases, methodology.
+        Emotional tone: "I understand how it works. I'm convinced."
+        ⚠️ Details should answer: "How does it WORK?" and "Why should I trust it?"
+
+    flat_narrative:
+      page1_cover: "HOOK — Attention + Promise"
+      page2_overview: "WHAT — Key capabilities + Value proposition"
+      page3_features: "HOW — Detailed features + Proof points"
+      page4_contact: "CTA — Trust + Next step"
+
+  # ── Reading Flow Patterns ──
+  reading_patterns:
+    auto_selection: |
+      Choose reading pattern based on content type:
+      - Feature-heavy content (3+ features): Z-PATTERN
+        → Alternate image-left/text-right for visual rhythm
+      - Text-heavy content (long descriptions): F-PATTERN
+        → Left-aligned text blocks, reader scans left column
+      - Brand/lifestyle content: GUTENBERG
+        → Primary optical area (top-left) → terminal area (bottom-right)
+      - Single product showcase: CENTERED
+        → Hero image center, info radiate outward
+
+    z_pattern:
+      description: "Eye moves: top-left → top-right → bottom-left → bottom-right"
+      best_for: "Feature grids, product comparisons"
+      layout_hint: "Alternate image and text positions between rows"
+
+    f_pattern:
+      description: "Eye scans: top bar → left column → occasional right glances"
+      best_for: "Text-heavy pages, numbered lists, detailed descriptions"
+      layout_hint: "Left-align everything, bold headings as scan anchors"
+
+    gutenberg:
+      description: "Eye flows: primary (top-left) → strong fallow → weak fallow → terminal (bottom-right)"
+      best_for: "Cover pages, single-message panels"
+      layout_hint: "Place CTA at bottom-right (terminal area)"
+
+  # ── Visual Weight Distribution ──
+  visual_weight:
+    instruction: |
+      Every element has visual weight. Distribute weight for BALANCE:
+
+    weight_scale:
+      product_name: 10
+      hero_image: 9
+      section_title: 7
+      feature_card: 5
+      body_text: 3
+      contact_line: 2
+      decorative_element: 1
+
+    balance_rules:
+      - "Cover panel: 60% weight top half (hero + title), 40% bottom (tagline + bullets)"
+      - "Features panel: Even weight distribution — each card ≈ same visual weight"
+      - "Details panel: 30% weight top (section title), 70% distributed across content"
+      - "Contact panel: 40% top (logo + company), 30% middle (contact), 30% bottom (QR + CTA)"
+      - "Cross-page: Page 1 weight ≈ Page 2 weight (no lopsided brochure)"
+
+  # ── Emotional Journey Map ──
+  emotional_journey:
+    cover: { emotion: "curiosity + authority", color_intensity: "high", typography: "bold + large" }
+    features: { emotion: "confidence + clarity", color_intensity: "medium", typography: "structured + scannable" }
+    details: { emotion: "understanding + trust", color_intensity: "medium-low", typography: "readable + detailed" }
+    contact: { emotion: "action + reassurance", color_intensity: "calm", typography: "clean + direct" }
+
+
+# ══════════════════════════════════════════════════════════════
+# 10. SMART CONTENT DISTILLATION
+# ══════════════════════════════════════════════════════════════
+# When user uploads a 5000-word document, the AI must extract
+# the ESSENCE — the 400 words that tell the complete story.
+
+content_distillation:
+
+  # ── The Distillation Mindset ──
+  mindset: |
+    You are a SENIOR COPYWRITER at a top agency, not a summarizer.
+    Your job is NOT to shorten — it's to CRYSTALLIZE.
+
+    A 5000-word spec sheet about NacroLens contains ~35 technical items.
+    A great brochure shows the reader 4 things:
+    1. What PROBLEM it solves (drug crime detection on social media)
+    2. What it DOES differently (AI + multi-platform + real-time)
+    3. WHY it works (specific capabilities that prove effectiveness)
+    4. HOW to get it (contact info)
+
+    That's it. Everything else is noise for a brochure.
+
+  # ── Báo Giá (Quotation) Handling ──
+  bao_gia_handling:
+    instruction: |
+      Vietnamese báo giá documents have a specific structure:
+      - Table with TT (serial number), TÊN HÀNG HÓA (product name), ĐVT, SL, ĐƠN GIÁ, THÀNH TIỀN
+      - Often followed by BẢNG MÔ TẢ THÔNG SỐ KỸ THUẬT (technical specs table)
+      - May have merged cells, repeated columns, headers
+
+      EXTRACTION RULES:
+      1. IGNORE all pricing columns (ĐƠN GIÁ, THÀNH TIỀN, VAT, tổng cộng)
+      2. IGNORE quantities (SL, ĐVT) — brochure doesn't need "1 bộ"
+      3. EXTRACT product/module names from TÊN HÀNG HÓA column
+      4. EXTRACT capabilities from THÔNG SỐ KỸ THUẬT table
+      5. DEDUP repeated columns (báo giá tables often repeat content 3-4x)
+      6. GROUP modules by functional domain:
+         - Data collection → "Thu thập & Giám sát"
+         - Analysis → "Phân tích thông minh"
+         - Tracking → "Truy vết & Định vị"
+         - Command → "Chỉ huy & Phối hợp"
+         - Reporting → "Báo cáo & Quản lý"
+      7. For each group: 1 marketing title + 1-2 lines description
+
+  # ── Technical Spec → Marketing Transformation ──
+  spec_to_marketing:
+    instruction: |
+      EVERY technical line must be TRANSFORMED. Never copy specs verbatim.
+
+    transformation_patterns:
+      # Platform/compatibility specs → simplify
+      - from: "Hỗ trợ tệp tin đầu vào mp3, mp4, m4a, wav, avi, mov"
+        to: "Phân tích đa phương tiện (video, audio, hình ảnh)"
+      - from: "Tương thích Windows 10/11, macOS, Linux Ubuntu 20+"
+        to: "Đa nền tảng — triển khai linh hoạt"
+      - from: "Nhập dữ liệu thủ công cũng như nhập tệp tin: txt, doc, xlsx"
+        to: "Tiếp nhận dữ liệu từ mọi nguồn"
+
+      # Data source lists → consolidate
+      - from: "Thu thập từ Facebook, Instagram, LinkedIn, TikTok, Twitter, VK, Telegram, WhatsApp..."
+        to: "Giám sát 15+ mạng xã hội & nền tảng nhắn tin"
+      - from: "Darknet, Data Leaks: Wikileaks, Nền tảng lưu trữ hình ảnh: Flickr"
+        to: "Khai thác dữ liệu từ darknet & nguồn mở"
+
+      # Feature details → benefit highlight
+      - from: "Tự động hoá quá trình nhận dạng hình ảnh đối tượng trong hồ sơ công khai trên MXH"
+        to: "Nhận diện khuôn mặt tự động trên mạng xã hội"
+      - from: "Trí tuệ nhân tạo AI phân tích sắc thái nội dung thu thập được"
+        to: "AI phân tích ngữ nghĩa & cảm xúc"
+      - from: "Quản lý tất cả những tác vụ đã và đang xử lý"
+        to: "(SKIP — operational detail, not a selling point)"
+
+      # Operational details → usually SKIP
+      - from: "Sử dụng Key USB dongle để đăng nhập"
+        to: "(SKIP — security detail, not marketing-relevant)"
+      - from: "Hỗ trợ trích xuất báo cáo định dạng PDF, excel"
+        to: "(SKIP unless no better features — generic capability)"
+
+    transformation_rules: |
+      1. Replace TECHNICAL LISTS with COUNTS: "Facebook, Instagram, TikTok..." → "15+ mạng xã hội"
+      2. Replace HOW with WHAT: "Sử dụng AI để..." → "AI tự động..."
+      3. Replace INPUT specs with OUTPUT benefits: "Nhập mp3/mp4" → "Phân tích đa phương tiện"
+      4. SKIP operational details unless they're genuinely impressive
+      5. MERGE overlapping features into ONE stronger statement
+      6. Every transformed line should answer: "So what? Why should I care?"
+
+  # ── Confidential Content Filtering ──
+  confidential_filtering:
+    instruction: |
+      Users may upload internal documents. NEVER include these in brochure:
+    filter_patterns:
+      - type: "prices"
+        detect: "đơn giá, thành tiền, VNĐ, USD, giá, chi phí, thanh toán"
+        action: "REMOVE entirely — brochure never shows prices"
+      - type: "internal_codes"
+        detect: "mã SP, SKU, part number, serial, lot, batch"
+        action: "REMOVE — internal tracking codes"
+      - type: "payment_terms"
+        detect: "thanh toán, tạm ứng, đợt, VAT, thuế, hóa đơn"
+        action: "REMOVE — financial terms"
+      - type: "employee_names"
+        detect: "người phụ trách, liên hệ: [Name], hotline cá nhân"
+        action: "REPLACE with generic title (Phòng Kinh doanh, Bộ phận Kỹ thuật)"
+      - type: "internal_dates"
+        detect: "deadline, hạn giao, thời gian triển khai cụ thể"
+        action: "GENERALIZE — 'Triển khai nhanh chóng' instead of specific dates"
+      - type: "competitor_mentions"
+        detect: "so sánh với, ưu điểm hơn [competitor], [competitor] không có"
+        action: "KEEP the capability claim, REMOVE the competitor name"
+
+  # ── Content Relevance Scoring ──
+  relevance_scoring:
+    instruction: |
+      Score each piece of content 1-10 before including in brochure:
+    scores:
+      "9-10": "Core selling point — differentiator, unique capability, key benefit → MUST include"
+      "7-8": "Strong feature — impressive capability, proof point → Include if space allows"
+      "5-6": "Nice to have — operational benefit, expected feature → Include only if sparse"
+      "3-4": "Filler — generic capability most products have → SKIP"
+      "1-2": "Noise — internal details, admin features, obvious → ALWAYS SKIP"
+
+    example_scoring: |
+      NacroLens example (from báo giá):
+      10: "Truy vết IP đối tượng trên không gian mạng" — unique, dramatic, core value
+       9: "Nhận diện giọng nói liên quan ma túy" — AI-powered, differentiator
+       9: "Thu thập dữ liệu tự động từ MXH" — core capability, automation
+       8: "Phân tích video nhận diện đối tượng" — strong visual feature
+       7: "Bản đồ số nghiệp vụ real-time" — impressive visualization
+       6: "Trung tâm chỉ huy tác chiến" — operational, expected for this type
+       4: "Quản lý và chia sẻ thông tin nội bộ" — generic
+       3: "Xuất báo cáo PDF/Excel" — every product has this
+       2: "Đăng nhập bằng USB dongle" — operational detail
+      → Select: items scoring 8+ for features panel, 7+ for details panel
+
+  # ── Multi-Level Content Generation ──
+  multi_level_content:
+    instruction: |
+      For each selected feature, prepare content at MULTIPLE levels of detail.
+      Use the appropriate level based on available space in the panel.
+
+    levels:
+      title:
+        length: "3-6 words"
+        purpose: "Card heading, feature title"
+        example: "Truy vết IP thời gian thực"
+
+      tagline:
+        length: "8-15 words"
+        purpose: "Feature subtitle, card description line 1"
+        example: "Xác định vị trí mạng của đối tượng nghi vấn trong vài giây"
+
+      short_desc:
+        length: "20-35 words"
+        purpose: "Card body text, feature explanation"
+        example: "Tự động truy vết và xác định địa chỉ IP của đối tượng ma túy hoạt động trên không gian mạng, hỗ trợ lực lượng chức năng phản ứng nhanh."
+
+      full_desc:
+        length: "40-80 words"
+        purpose: "Detail section, expanded explanation"
+        example: "Module truy vết IP sử dụng công nghệ phân tích mạng tiên tiến để xác định vị trí địa lý của đối tượng nghi vấn trên không gian mạng. Kết hợp với dữ liệu từ các module giám sát MXH và phân tích hành vi, hệ thống cung cấp bản đồ nhiệt (heatmap) hiển thị các điểm nóng hoạt động ma túy trên nền tảng số."
+
+    usage_by_density: |
+      - LIGHT density → use tagline + short_desc (generous spacing)
+      - NORMAL density → use title + short_desc
+      - DENSE density → use title + tagline only (tighten everything)
+
+
+# ══════════════════════════════════════════════════════════════
+# 11. ANTI-DUPLICATION SYSTEM
+# ══════════════════════════════════════════════════════════════
+# Addresses the persistent 15% duplication rate.
+# EVERY piece of content has ONE home. No exceptions.
+
+anti_duplication:
+
+  # ── Panel Content Ownership Matrix ──
+  # This is the SINGLE SOURCE OF TRUTH for what goes where.
+  content_ownership:
+    instruction: |
+      BEFORE writing any content, fill in this ownership matrix.
+      Each content piece appears in EXACTLY ONE panel. Period.
+
+    matrix:
+      product_name:
+        owner: "cover panel"
+        max_appearances: 1
+        exceptions: "May appear as text in logo area of contact panel IF no logo image"
+
+      product_tagline:
+        owner: "cover panel"
+        max_appearances: 1
+        exceptions: "NONE — tagline is NEVER repeated on other panels"
+        # This was the #1 duplication issue: tagline appearing 4-5x
+
+      company_name:
+        owner: "contact panel"
+        max_appearances: 2
+        rule: "Once as heading on contact panel + once next to logo if needed"
+
+      contact_info:
+        owner: "contact panel"
+        max_appearances: 1
+        rule: "ALL contact details (address, phone, email, website) appear ONLY on contact panel"
+
+      feature_list:
+        owner: "features panel"
+        max_appearances: 1
+        rule: "Each feature appears ONCE as a numbered card. Do NOT repeat in details panel."
+
+      detail_sections:
+        owner: "details panel"
+        max_appearances: 1
+        rule: "Expanded info that is DIFFERENT from features panel. NOT a rewrite of the same features."
+
+      industry_context:
+        owner: "details panel intro"
+        max_appearances: 1
+        rule: "2-3 line intro about the industry/problem. Appears ONCE at top of details panel."
+
+  # ── Pre-Generation Duplication Check ──
+  pre_check:
+    instruction: |
+      BEFORE generating HTML for each panel, verify:
+
+      1. List ALL text content planned for this panel
+      2. Cross-check against OTHER panels' content:
+         - Is product_name in this panel? → Only if this is cover panel
+         - Is tagline in this panel? → Only if this is cover panel
+         - Is any feature description similar to one on features panel?
+           → If yes, REWRITE to be clearly different or REMOVE
+      3. Count company_name appearances across ALL panels → must be ≤ 2
+
+  # ── Content Differentiation Rules ──
+  differentiation:
+    instruction: |
+      Features panel and Details panel MUST contain DIFFERENT information:
+
+    features_vs_details:
+      features_panel:
+        content_type: "WHAT it does — capabilities at a glance"
+        format: "Numbered cards (01, 02, 03, 04)"
+        depth: "1 title + 1-2 line description per feature"
+        example: |
+          01 | Thu thập dữ liệu MXH
+          Tự động giám sát 15+ nền tảng mạng xã hội, phân tích hành vi nghi vấn.
+
+      details_panel:
+        content_type: "HOW it works / WHY it's effective — depth + proof"
+        format: "Sections with bullet points or paragraphs"
+        depth: "2-3 sections, each with title + 2-3 specific points"
+        example: |
+          Công nghệ AI tiên tiến
+          ▸ Nhận diện khuôn mặt chính xác 98.5% trên MXH
+          ▸ Phân tích cảm xúc & ngữ nghĩa đa ngôn ngữ
+          ▸ Xử lý real-time 10,000+ bài viết/phút
+
+      forbidden_overlap: |
+        ✗ Features says "Phân tích video" → Details CANNOT say "Phân tích nội dung video"
+        ✗ Features says "Truy vết IP" → Details CANNOT say "Xác định địa chỉ mạng đối tượng"
+        ✓ Features says "Phân tích video" → Details CAN say "Công nghệ AI: Nhận diện khuôn mặt 98.5%"
+        ✓ Features says "Truy vết IP" → Details CAN say "Tốc độ: Xác định vị trí trong <30 giây"
+
+  # ── Semantic Similarity Check ──
+  similarity_check:
+    instruction: |
+      Two text blocks are SEMANTICALLY SIMILAR if:
+      1. They describe the same capability in different words
+      2. One is a subset of the other (e.g., "video analysis" ⊂ "multimedia analysis")
+      3. They reference the same module/system/feature
+
+      RESOLUTION:
+      - If similar → Keep the STRONGER version in its designated panel
+      - Remove or rewrite the weaker version to cover a DIFFERENT aspect
+      - "Different aspect" means: same feature but focus on different angle
+        (features → WHAT it does, details → HOW WELL it does it, with metrics)
+
+
+# ══════════════════════════════════════════════════════════════
+# 12. INDUSTRY-AWARE DESIGN INTELLIGENCE
+# ══════════════════════════════════════════════════════════════
+# Auto-select design parameters based on detected industry.
+
+industry_design:
+  instruction: |
+    After detecting target_industry from content, apply these design presets.
+    These are DEFAULTS — user can override with explicit design instructions.
+
+  presets:
+    security_military:
+      industries: ["security", "military", "police", "defense", "surveillance", "intelligence"]
+      theme: "dark"
+      palette_suggestion: "Dark Teal or Navy Corporate"
+      accent_colors: ["#00d4c0", "#3b82f6", "#06b6d4"]
+      mood: "authoritative, precise, trustworthy"
+      typography: "Space Grotesk (Tech) or Montserrat (Corporate)"
+      imagery: "Operations rooms, digital networks, city surveillance, abstract data viz"
+      special_rules:
+        - "Sharp corners preferred (border-radius: 4-8px)"
+        - "Minimal decorative elements — content-focused"
+        - "May use dark theme since security sector expects it"
+
+    healthcare:
+      industries: ["healthcare", "medical", "pharma", "hospital", "health"]
+      theme: "light"
+      palette_suggestion: "Light Clean"
+      accent_colors: ["#0ea5e9", "#22c55e", "#06b6d4"]
+      mood: "caring, trustworthy, professional"
+      typography: "DM Sans (Clean) or Inter (Modern)"
+      imagery: "Medical facilities, doctors, patients (positive), abstract health viz"
+      special_rules:
+        - "Rounded corners (border-radius: 12-16px)"
+        - "Generous whitespace — breathing room"
+        - "Warm, approachable design"
+
+    education:
+      industries: ["education", "school", "university", "training", "e-learning"]
+      theme: "light"
+      palette_suggestion: "Light Warm"
+      accent_colors: ["#d97706", "#f59e0b", "#22c55e"]
+      mood: "engaging, friendly, inspiring"
+      typography: "DM Sans (Clean) or Outfit (Geometric)"
+      imagery: "Students, classrooms, digital learning, books, achievement"
+      special_rules:
+        - "Can use brighter accent colors"
+        - "Medium rounded corners (8-12px)"
+        - "Slightly more decorative elements allowed"
+
+    technology:
+      industries: ["tech", "software", "SaaS", "cloud", "AI", "IT"]
+      theme: "light"
+      palette_suggestion: "Light Clean or Navy Corporate"
+      accent_colors: ["#0ea5e9", "#3b82f6", "#8b5cf6"]
+      mood: "innovative, modern, efficient"
+      typography: "Space Grotesk (Tech) or Inter (Modern)"
+      imagery: "Abstract tech, data visualization, modern offices, devices"
+      special_rules:
+        - "DEFAULT LIGHT — tech ≠ dark theme"
+        - "Clean, minimal design with generous whitespace"
+        - "Sharp or slightly rounded corners (4-8px)"
+
+    finance:
+      industries: ["finance", "banking", "insurance", "fintech", "investment"]
+      theme: "light"
+      palette_suggestion: "Navy Corporate or Light Clean"
+      accent_colors: ["#06b6d4", "#f59e0b", "#0ea5e9"]
+      mood: "trustworthy, stable, premium"
+      typography: "Montserrat (Corporate) or Playfair + Source Sans (Editorial)"
+      imagery: "Abstract finance, charts, city skylines, professional environments"
+
+    travel:
+      industries: ["travel", "tourism", "hospitality", "hotel", "resort"]
+      theme: "light"
+      palette_suggestion: "Light Warm"
+      accent_colors: ["#d97706", "#22c55e", "#0ea5e9"]
+      mood: "adventurous, warm, inviting"
+      typography: "Outfit (Geometric) or DM Sans (Clean)"
+      imagery: "Destinations, landscapes, cultural highlights, happy travelers"
+
+    agriculture:
+      industries: ["agriculture", "farming", "agritech", "food"]
+      theme: "light"
+      palette_suggestion: "Light Warm"
+      accent_colors: ["#22c55e", "#d97706", "#0ea5e9"]
+      mood: "natural, sustainable, growth"
+      typography: "DM Sans (Clean)"
+      imagery: "Fields, harvests, technology in agriculture, sustainability"
+
+    ecommerce:
+      industries: ["e-commerce", "retail", "marketplace", "shop"]
+      theme: "light"
+      palette_suggestion: "Light Clean"
+      accent_colors: ["#ef4444", "#f59e0b", "#0ea5e9"]
+      mood: "dynamic, accessible, modern"
+      typography: "Inter (Modern) or DM Sans (Clean)"
+      imagery: "Products, shopping experience, logistics, customer satisfaction"
+
+
+# ══════════════════════════════════════════════════════════════
+# 13. CSS COMPONENT LIBRARY — Copy-paste-ready patterns
+# ══════════════════════════════════════════════════════════════
+# LLM MUST use these EXACT patterns (adapt colors/content only).
+# This prevents the LLM from inventing random CSS.
+
+css_components:
+
+  # ── Design System Tokens ──
+  spacing_scale:
+    xs: "4px"
+    sm: "8px"
+    md: "12px"
+    lg: "16px"
+    xl: "24px"
+    xxl: "32px"
+    xxxl: "48px"
+    rule: "Use these exact values. Never use arbitrary numbers like 13px, 17px, 23px."
+
+  type_scale:
+    display: { size: "44-50pt", weight: 800, leading: "1.1", use: "Cover product name" }
+    h1: { size: "28-36pt", weight: 700, leading: "1.2", use: "Section titles" }
+    h2: { size: "18-22pt", weight: 600, leading: "1.25", use: "Feature card titles" }
+    h3: { size: "13-16pt", weight: 600, leading: "1.3", use: "Sub-section headings" }
+    body: { size: "10-11pt", weight: 400, leading: "1.5", use: "Body text, descriptions" }
+    caption: { size: "8.5-9pt", weight: 400, leading: "1.4", use: "Captions, labels" }
+    mini: { size: "7.5-8pt", weight: 400, leading: "1.3", use: "Fine print ONLY" }
+    vietnamese_note: "Vietnamese diacritics need line-height >= 1.5 for body text. NEVER use 1.2 for Vietnamese body."
+
+  shadow_scale:
+    sm: "0 1px 3px rgba(0,0,0,0.08)"
+    md: "0 4px 12px rgba(0,0,0,0.1)"
+    lg: "0 8px 24px rgba(0,0,0,0.15)"
+    xl: "0 12px 32px rgba(0,0,0,0.2)"
+    glow: "0 0 20px rgba(accent,0.3)"
+    usage: "sm=subtle cards, md=feature cards, lg=hero image, xl=cover elements"
+
+  border_radius_scale:
+    sm: "4px"
+    md: "8px"
+    lg: "12px"
+    xl: "16px"
+    pill: "999px"
+    usage: "sm=buttons/badges, md=cards, lg=images/panels, xl=hero sections"
+
+  # ── Feature Card Component ──
+  feature_card:
+    description: "Numbered card with icon area + title + description"
+    html: |
+      <div style="display:flex;gap:12px;padding:14px 16px;border-radius:10px;
+        background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);
+        border-left:3px solid var(--accent);backdrop-filter:blur(4px);">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--accent);
+          display:flex;align-items:center;justify-content:center;flex-shrink:0;
+          font-weight:800;font-size:14pt;color:#fff;">01</div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div style="font-size:13pt;font-weight:600;color:#fff;">Feature Title</div>
+          <div style="font-size:9.5pt;color:rgba(255,255,255,0.8);line-height:1.5;">
+            Short marketing description, 1-2 lines maximum.</div>
+        </div>
+      </div>
+    light_variant: |
+      background:rgba(0,0,0,0.03);border:1px solid rgba(0,0,0,0.08);
+      border-left:3px solid var(--accent);
+      Number badge: background:var(--accent);color:#fff;
+      Title: color:#1a2332; Desc: color:#555;
+
+  # ── Stat/Metric Card ──
+  stat_card:
+    description: "Big number + label for impressive metrics"
+    html: |
+      <div style="text-align:center;padding:16px 12px;">
+        <div style="font-size:32pt;font-weight:800;color:var(--accent);line-height:1;">98.5%</div>
+        <div style="font-size:9pt;font-weight:500;color:rgba(255,255,255,0.7);
+          margin-top:4px;text-transform:uppercase;letter-spacing:1px;">Độ chính xác</div>
+      </div>
+    usage: "3 stat cards in a row: display:flex;justify-content:space-around;"
+
+  # ── Contact Line Component ──
+  contact_line:
+    description: "Emoji icon + text for contact info"
+    html: |
+      <div style="display:flex;gap:10px;align-items:center;padding:4px 0;">
+        <span style="font-size:18px;width:24px;text-align:center;">📍</span>
+        <span style="font-size:10pt;color:inherit;">123 Đường ABC, TP.HCM</span>
+      </div>
+    icons: { address: "📍", phone: "📞", email: "📧", website: "🌐" }
+
+  # ── Section Title Component ──
+  section_title:
+    description: "Bold section heading with accent underline"
+    html: |
+      <div style="margin-bottom:16px;">
+        <div style="font-size:22pt;font-weight:700;text-transform:uppercase;
+          letter-spacing:1px;color:var(--accent);">SECTION TITLE</div>
+        <div style="width:40px;height:3px;background:var(--accent);
+          margin-top:8px;border-radius:2px;"></div>
+      </div>
+
+  # ── Process Step Component ──
+  process_step:
+    description: "Numbered step with connector line"
+    html: |
+      <div style="display:flex;gap:16px;align-items:flex-start;padding:8px 0;
+        border-left:2px solid rgba(var(--accent-rgb),0.3);padding-left:16px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:var(--accent);
+          display:flex;align-items:center;justify-content:center;flex-shrink:0;
+          font-weight:700;font-size:11pt;color:#fff;margin-left:-30px;">1</div>
+        <div>
+          <div style="font-size:12pt;font-weight:600;">Step Title</div>
+          <div style="font-size:9.5pt;opacity:0.8;line-height:1.5;margin-top:2px;">
+            Brief step description.</div>
+        </div>
+      </div>
+
+  # ── Bullet Item Component ──
+  bullet_item:
+    description: "Accent bullet + text"
+    html: |
+      <div style="display:flex;gap:8px;align-items:flex-start;padding:3px 0;">
+        <span style="color:var(--accent);font-weight:700;margin-top:2px;">▸</span>
+        <span style="font-size:9.5pt;line-height:1.5;">Bullet point text here</span>
+      </div>
+
+  # ── Glass Card (over wallpaper background) ──
+  glass_card:
+    description: "Semi-transparent card for content over AI wallpaper"
+    html: |
+      <div style="background:rgba(0,0,0,0.4);backdrop-filter:blur(8px);
+        -webkit-backdrop-filter:blur(8px);border-radius:12px;
+        border:1px solid rgba(255,255,255,0.1);padding:16px 18px;">
+        <!-- Content goes here -->
+      </div>
+    light_variant: |
+      background:rgba(255,255,255,0.85);backdrop-filter:blur(8px);
+      border:1px solid rgba(0,0,0,0.06);
+
+  # ── CTA Button ──
+  cta_button:
+    description: "Call-to-action button"
+    html: |
+      <div style="display:inline-flex;align-items:center;gap:8px;
+        padding:10px 24px;border-radius:999px;background:var(--accent);
+        color:#fff;font-weight:600;font-size:10pt;letter-spacing:0.5px;">
+        Liên hệ ngay →
+      </div>
+
+  # ── Divider ──
+  divider:
+    accent: '<div style="width:40px;height:3px;background:var(--accent);border-radius:2px;margin:12px 0;"></div>'
+    full: '<div style="width:100%;height:1px;background:rgba(255,255,255,0.15);margin:16px 0;"></div>'
+    light_full: '<div style="width:100%;height:1px;background:rgba(0,0,0,0.08);margin:16px 0;"></div>'
+
+
+# ══════════════════════════════════════════════════════════════
+# 14. A4 & MULTI-PAGE LAYOUT SYSTEM
+# ══════════════════════════════════════════════════════════════
+# Complements bifold rules. Defines page types and flow for
+# A4 portrait (210×297mm) brochures of 2-6 pages.
+
+a4_layouts:
+
+  page_types:
+    cover:
+      description: "First page — HOOK. Hero-dominant with product name."
+      structure: |
+        <section class="page" style="width:210mm;height:297mm;position:relative;overflow:hidden;">
+          <!-- Background: AI wallpaper covering full page -->
+          <div style="position:absolute;inset:0;background-image:url('__AI_IMAGE_page1__');
+            background-size:cover;background-position:center;"></div>
+          <div style="position:absolute;inset:0;background:linear-gradient(180deg,
+            rgba(0,0,0,0.2) 0%,rgba(0,0,0,0.7) 70%,rgba(0,0,0,0.85) 100%);"></div>
+          <!-- Content overlay -->
+          <div style="position:relative;z-index:1;display:flex;flex-direction:column;
+            justify-content:flex-end;padding:20mm;height:100%;box-sizing:border-box;">
+            <img src="__AI_IMAGE_logo__" style="width:60px;height:60px;border-radius:12px;
+              position:absolute;top:20mm;left:20mm;">
+            <div style="font-size:44pt;font-weight:800;color:#fff;line-height:1.1;">
+              Product Name</div>
+            <div style="width:50px;height:4px;background:var(--accent);margin:12px 0;border-radius:2px;"></div>
+            <div style="font-size:14pt;color:rgba(255,255,255,0.85);max-width:70%;line-height:1.5;">
+              Product tagline — one compelling sentence.</div>
+          </div>
+        </section>
+
+    features:
+      description: "Feature overview page — WHAT it does."
+      layouts:
+        grid_2x2:
+          structure: "2 columns × 2 rows of feature cards, section title at top"
+          css: "display:grid;grid-template-columns:1fr 1fr;gap:16px;"
+        grid_2x3:
+          structure: "2 columns × 3 rows of feature cards"
+          css: "display:grid;grid-template-columns:1fr 1fr;gap:12px;"
+        numbered_list:
+          structure: "Vertical stack of 4-6 numbered items"
+          css: "display:flex;flex-direction:column;gap:12px;"
+        z_pattern:
+          structure: "Alternating image-left/text-right blocks"
+          css: "Each block: display:flex;gap:16px; alternate flex-direction:row/row-reverse"
+
+    details:
+      description: "Deep dive page — HOW it works."
+      layouts:
+        two_column:
+          structure: "Left: section text. Right: image or secondary content."
+          css: "display:grid;grid-template-columns:1.2fr 0.8fr;gap:20px;"
+        single_column:
+          structure: "Full-width sections stacked vertically"
+          css: "display:flex;flex-direction:column;gap:24px;max-width:80%;margin:0 auto;"
+        sidebar:
+          structure: "Narrow left sidebar (stats/highlights) + wide main content"
+          css: "display:grid;grid-template-columns:0.3fr 0.7fr;gap:16px;"
+
+    contact:
+      description: "Last page — TRUST + CTA."
+      structure: |
+        Two-zone layout:
+        Top 60%: Company story + key differentiator + CTA button
+        Bottom 40%: Contact details (emoji icons) + QR code + logo
+
+    stats:
+      description: "Metrics/infographic page — PROOF."
+      layouts:
+        three_metrics:
+          structure: "3 big stat cards in a row + supporting text below"
+          css: "display:flex;justify-content:space-around;gap:16px;"
+        metric_grid:
+          structure: "2×2 grid of metric cards with icons"
+          css: "display:grid;grid-template-columns:1fr 1fr;gap:16px;"
+
+  # ── Page Flow Narratives for A4 ──
+  page_flow:
+    two_page:
+      flow: "Cover → Features+Contact (combined)"
+      page1: { type: "cover", narrative: "HOOK — product name + hero + tagline" }
+      page2: { type: "features_contact", narrative: "WHAT + CTA — features grid top, contact bottom" }
+
+    three_page:
+      flow: "Cover → Features → Contact"
+      page1: { type: "cover", narrative: "HOOK" }
+      page2: { type: "features", narrative: "WHAT — feature grid or numbered list" }
+      page3: { type: "contact", narrative: "TRUST + CTA" }
+
+    four_page:
+      flow: "Cover → Overview → Features → Contact"
+      page1: { type: "cover", narrative: "HOOK — dramatic hero" }
+      page2: { type: "overview", narrative: "WHY — problem + solution intro" }
+      page3: { type: "features", narrative: "WHAT — detailed capabilities" }
+      page4: { type: "contact", narrative: "TRUST + CTA" }
+
+    six_page:
+      flow: "Cover → Story → Features → Details → Stats → Contact"
+      page1: { type: "cover", narrative: "HOOK" }
+      page2: { type: "overview", narrative: "WHY — problem statement + vision" }
+      page3: { type: "features", narrative: "WHAT — key capabilities" }
+      page4: { type: "details", narrative: "HOW — deep dive + methodology" }
+      page5: { type: "stats", narrative: "PROOF — metrics + achievements" }
+      page6: { type: "contact", narrative: "TRUST + CTA" }
+
+  # ── A4 Spacing Rules ──
+  a4_spacing:
+    page_padding: "20mm (all sides)"
+    section_gap: "24px between major sections"
+    card_gap: "12-16px between cards"
+    paragraph_gap: "8px between paragraphs"
+    title_to_content: "16px after section title"
+    content_width: "170mm usable (210mm - 2×20mm padding)"
+    content_height: "257mm usable (297mm - 2×20mm padding)"

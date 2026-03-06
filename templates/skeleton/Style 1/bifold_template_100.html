@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bifold Template — Sci‑Fi HUD / Dark Navy + Cyan + Gold</title>
+<style>
+:root {
+  --bg-1: #021C5A;
+  --bg-2: #01103B;
+  --bg-card: rgba(255, 255, 255, 0.06);
+  --accent-1: #FFC01E;
+  --accent-2: #22E6FF;
+  --text: #F2F7FF;
+  --text-muted: rgba(242, 247, 255, 0.78);
+  --text-faint: rgba(242, 247, 255, 0.55);
+  --stroke: rgba(120, 200, 255, 0.18);
+  --glass: rgba(10, 40, 90, 0.45);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  font-family: Montserrat, Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background: #111;
+}
+@page { size: 279.4mm 215.9mm; margin: 0; }
+section.page { width: 279.4mm; height: 215.9mm; overflow: hidden; position: relative; page-break-after: always; background: var(--bg-1); }
+section.page:last-child { page-break-after: auto; }
+img { display: block; max-width: 100%; }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1: OUTSIDE — Contact LEFT, Cover RIGHT -->
+<section class="page" id="page1">
+  <!-- BG layers -->
+  <div class="bg_wallpaper" style="position:absolute;inset:0;z-index:0;">
+    <img src="__BG_PAGE1__" alt="" style="width:100%;height:100%;object-fit:cover;">
+  </div>
+  <div class="bg_overlay" style="position:absolute;inset:0;z-index:0;background:
+    linear-gradient(180deg, rgba(1,16,59,0.55) 0%, rgba(2,28,90,0.35) 45%, rgba(1,16,59,0.70) 100%),
+    linear-gradient(90deg, rgba(0,0,0,0.10) 0%, rgba(0,0,0,0.00) 35%, rgba(0,0,0,0.22) 100%);
+    backdrop-filter: blur(8px);
+  "></div>
+  <div class="bg_glow" style="position:absolute;inset:0;z-index:0;background:
+    radial-gradient(800px 520px at 86% 56%, rgba(34,230,255,0.18) 0%, rgba(34,230,255,0.06) 35%, rgba(34,230,255,0.00) 70%),
+    radial-gradient(700px 500px at 18% 18%, rgba(0,120,255,0.16) 0%, rgba(0,120,255,0.05) 38%, rgba(0,120,255,0.00) 72%),
+    radial-gradient(600px 420px at 50% 110%, rgba(0,200,255,0.10) 0%, rgba(0,200,255,0.00) 60%);
+  "></div>
+
+  <!-- Decorative HUD grid + particles -->
+  <div class="hud_grid" style="position:absolute;inset:-2mm;z-index:1;opacity:0.22;mix-blend-mode:screen;
+    background:
+      linear-gradient(to right, rgba(34,230,255,0.10) 1px, transparent 1px) 0 0/18mm 18mm,
+      linear-gradient(to bottom, rgba(34,230,255,0.08) 1px, transparent 1px) 0 0/18mm 18mm;
+    filter: blur(0.1px);
+  "></div>
+  <div class="hud_particles" style="position:absolute;inset:0;z-index:1;opacity:0.65;pointer-events:none;background:
+    radial-gradient(circle at 12% 18%, rgba(34,230,255,0.35) 0 1px, transparent 2px),
+    radial-gradient(circle at 20% 62%, rgba(255,192,30,0.28) 0 1px, transparent 2px),
+    radial-gradient(circle at 44% 28%, rgba(34,230,255,0.25) 0 1px, transparent 2px),
+    radial-gradient(circle at 74% 18%, rgba(34,230,255,0.22) 0 1px, transparent 2px),
+    radial-gradient(circle at 86% 70%, rgba(255,192,30,0.20) 0 1px, transparent 2px),
+    radial-gradient(circle at 92% 42%, rgba(34,230,255,0.22) 0 1px, transparent 2px)
+  ;"></div>
+
+  <!-- Frame lines -->
+  <div class="frame_divider" style="position:absolute;left:50%;top:4.5%;height:91%;width:1px;z-index:2;
+    background:linear-gradient(to bottom, transparent, rgba(120,200,255,0.18) 14%, rgba(120,200,255,0.18) 86%, transparent);
+    box-shadow: 0 0 14px rgba(34,230,255,0.12);
+  "></div>
+
+  <!-- Corner accents (HUD strokes) -->
+  <div class="frame_corner_tr" style="position:absolute;right:12mm;top:8mm;width:26mm;height:1px;background:linear-gradient(to left, rgba(34,230,255,0.65), transparent);z-index:2;opacity:0.55;"></div>
+  <div class="frame_corner_tr2" style="position:absolute;right:12mm;top:8mm;width:1px;height:16mm;background:linear-gradient(to bottom, rgba(34,230,255,0.65), transparent);z-index:2;opacity:0.55;"></div>
+  <div class="frame_corner_tl" style="position:absolute;left:12mm;top:8mm;width:18mm;height:1px;background:linear-gradient(to right, rgba(255,192,30,0.60), transparent);z-index:2;opacity:0.35;"></div>
+  <div class="frame_corner_tl2" style="position:absolute;left:12mm;top:8mm;width:1px;height:14mm;background:linear-gradient(to bottom, rgba(255,192,30,0.60), transparent);z-index:2;opacity:0.35;"></div>
+  <div class="frame_corner_bl" style="position:absolute;left:12mm;bottom:8mm;width:18mm;height:1px;background:linear-gradient(to right, rgba(34,230,255,0.55), transparent);z-index:2;opacity:0.35;"></div>
+  <div class="frame_corner_bl2" style="position:absolute;left:12mm;bottom:8mm;width:1px;height:14mm;background:linear-gradient(to top, rgba(34,230,255,0.55), transparent);z-index:2;opacity:0.35;"></div>
+  <div class="frame_corner_br" style="position:absolute;right:12mm;bottom:8mm;width:18mm;height:1px;background:linear-gradient(to left, rgba(255,192,30,0.55), transparent);z-index:2;opacity:0.28;"></div>
+  <div class="frame_corner_br2" style="position:absolute;right:12mm;bottom:8mm;width:1px;height:14mm;background:linear-gradient(to top, rgba(255,192,30,0.55), transparent);z-index:2;opacity:0.28;"></div>
+
+  <!-- Crosshair ticks -->
+  <div class="hud_ticks" style="position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0.35;">
+    <div style="position:absolute;left:50%;top:8mm;transform:translateX(-50%);width:12mm;height:1px;background:rgba(34,230,255,0.35);"></div>
+    <div style="position:absolute;left:50%;bottom:8mm;transform:translateX(-50%);width:12mm;height:1px;background:rgba(34,230,255,0.35);"></div>
+    <div style="position:absolute;left:8mm;top:50%;transform:translateY(-50%);width:1px;height:12mm;background:rgba(34,230,255,0.28);"></div>
+    <div style="position:absolute;right:8mm;top:50%;transform:translateY(-50%);width:1px;height:12mm;background:rgba(34,230,255,0.28);"></div>
+  </div>
+
+  <div class="page_content" style="position:relative;z-index:3;width:100%;height:100%;display:flex;">
+
+    <!-- LEFT: Contact -->
+    <div class="contact" style="width:50%;height:100%;display:flex;flex-direction:column;justify-content:center;padding:12mm 10mm 12mm 14mm;">
+      <div class="logo" style="width:128px;height:128px;margin-bottom:5mm;border-radius:14px;background:linear-gradient(135deg, rgba(34,230,255,0.10), rgba(255,192,30,0.05));border:1px solid rgba(120,200,255,0.22);box-shadow: 0 10px 30px rgba(0,0,0,0.25);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;padding:12px;">
+        <img src="__LOGO__" alt="" style="width:100%;height:100%;object-fit:contain;">
+      </div>
+
+      <div class="contact_brand" style="font-size:9pt;font-weight:800;color:var(--accent-2);text-transform:uppercase;letter-spacing:2px;margin-bottom:2mm;">__BRAND_NAME__</div>
+
+      <div class="contact_tagline" style="font-size:22pt;font-weight:900;color:var(--text);margin-bottom:7mm;line-height:1.18;">
+        __TAGLINE__
+      </div>
+
+      <!-- Contact items -->
+      <div class="contact_cards" style="display:flex;flex-direction:column;gap:5mm;">
+        <div class="contact_card" id="contact_card1" style="display:flex;gap:4mm;align-items:center;">
+          <div class="contact_card_icon" style="width:36px;height:36px;min-width:36px;border-radius:50%;
+            background:linear-gradient(135deg, rgba(34,230,255,0.20), rgba(34,230,255,0.08));
+            border:1px solid rgba(120,200,255,0.24);
+            box-shadow: inset 0 0 0 1px rgba(34,230,255,0.08), 0 10px 18px rgba(0,0,0,0.18);
+            display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 20 20" width="16" height="16">
+              <path d="M10 2C7 2 4.5 4.5 4.5 7.5c0 4.5 5.5 10.5 5.5 10.5s5.5-6 5.5-10.5C15.5 4.5 13 2 10 2zm0 8a2.5 2.5 0 110-5 2.5 2.5 0 010 5z" fill="var(--accent-1)"/>
+            </svg>
+          </div>
+          <div class="contact_card_content" style="font-size:10pt;color:var(--text-muted);line-height:1.5;">__ADDRESS__</div>
+        </div>
+
+        <div class="contact_card" id="contact_card2" style="display:flex;gap:4mm;align-items:center;">
+          <div class="contact_card_icon" style="width:36px;height:36px;min-width:36px;border-radius:50%;
+            background:linear-gradient(135deg, rgba(34,230,255,0.20), rgba(34,230,255,0.08));
+            border:1px solid rgba(120,200,255,0.24);
+            box-shadow: inset 0 0 0 1px rgba(34,230,255,0.08), 0 10px 18px rgba(0,0,0,0.18);
+            display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 20 20" width="16" height="16">
+              <rect x="2" y="5" width="16" height="10" rx="1.5" fill="none" stroke="var(--accent-1)" stroke-width="1.5"/>
+              <path d="M2 5l8 6 8-6" fill="none" stroke="var(--accent-1)" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <div class="contact_card_content" style="font-size:10pt;color:var(--text-muted);">__EMAIL__</div>
+        </div>
+
+        <div class="contact_card" id="contact_card3" style="display:flex;gap:4mm;align-items:center;">
+          <div class="contact_card_icon" style="width:36px;height:36px;min-width:36px;border-radius:50%;
+            background:linear-gradient(135deg, rgba(34,230,255,0.20), rgba(34,230,255,0.08));
+            border:1px solid rgba(120,200,255,0.24);
+            box-shadow: inset 0 0 0 1px rgba(34,230,255,0.08), 0 10px 18px rgba(0,0,0,0.18);
+            display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 20 20" width="16" height="16">
+              <path d="M5 3a1 1 0 00-1 1v1.5c0 5.5 4.5 10 10 10H15.5a1 1 0 001-1v-2.5l-3.5-1.5-1 2a8 8 0 01-5-5l2-1L7.5 3H5z" fill="var(--accent-1)"/>
+            </svg>
+          </div>
+          <div class="contact_card_content" style="font-size:10pt;color:var(--text-muted);">__PHONE__</div>
+        </div>
+
+        <div class="contact_card" id="contact_card4" style="display:flex;gap:4mm;align-items:center;">
+          <div class="contact_card_icon" style="width:36px;height:36px;min-width:36px;border-radius:50%;
+            background:linear-gradient(135deg, rgba(34,230,255,0.20), rgba(34,230,255,0.08));
+            border:1px solid rgba(120,200,255,0.24);
+            box-shadow: inset 0 0 0 1px rgba(34,230,255,0.08), 0 10px 18px rgba(0,0,0,0.18);
+            display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 20 20" width="16" height="16">
+              <circle cx="10" cy="10" r="7" fill="none" stroke="var(--accent-1)" stroke-width="1.5"/>
+              <ellipse cx="10" cy="10" rx="3.5" ry="7" fill="none" stroke="var(--accent-1)" stroke-width="1.2"/>
+              <line x1="3" y1="10" x2="17" y2="10" stroke="var(--accent-1)" stroke-width="1.2"/>
+            </svg>
+          </div>
+          <div class="contact_card_content" style="font-size:10pt;color:var(--text-muted);">__WEBSITE__</div>
+        </div>
+      </div>
+
+      <!-- QR -->
+      <div class="qr" style="display:flex;align-items:center;gap:4mm;margin-top:8mm;">
+        <div class="qr_code" style="width:66px;height:66px;background:#fff;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:2px solid rgba(242,247,255,0.85);box-shadow: 0 10px 18px rgba(0,0,0,0.22);">
+          <div style="width:56px;height:56px;background:repeating-conic-gradient(#000 0% 25%, #fff 0% 50%) 0 0/9px 9px;"></div>
+        </div>
+        <div class="qr_label" style="font-size:8.5pt;color:var(--text-faint);line-height:1.4;">__COPYRIGHT__</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Cover -->
+    <div class="cover" style="width:50%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12mm;position:relative;">
+      <!-- Motion streak behind product name -->
+      <div style="position:absolute;top:16mm;left:10mm;right:10mm;height:22mm;z-index:0;opacity:0.42;pointer-events:none;">
+        <div style="position:absolute;left:0;top:8mm;width:72%;height:2px;background:linear-gradient(to right, transparent, rgba(34,230,255,0.35), transparent);transform:skewX(-14deg);"></div>
+        <div style="position:absolute;left:6mm;top:12mm;width:64%;height:1px;background:linear-gradient(to right, transparent, rgba(34,230,255,0.25), transparent);transform:skewX(-14deg);"></div>
+        <div style="position:absolute;left:12mm;top:15mm;width:58%;height:2px;background:linear-gradient(to right, transparent, rgba(255,192,30,0.22), transparent);transform:skewX(-14deg);"></div>
+      </div>
+
+      <div class="cover_title" style="text-align:center;margin-bottom:3.5mm;z-index:1;">
+        <span style="font-size:50pt;font-weight:900;color:var(--text);text-transform:uppercase;letter-spacing:4px;font-style:italic;">
+          __PRODUCT_NAME__
+        </span>
+      </div>
+
+      <div class="cover_subtitle" style="font-size:12pt;font-weight:600;color:var(--accent-2);text-transform:uppercase;line-height:1.65;text-align:center;margin-bottom:7mm;max-width:95%;letter-spacing:0.8px;z-index:1;">
+        __PRODUCT_SUBTITLE__
+      </div>
+
+      <div class="cover_hero" style="flex:1;width:92%;max-height:52%;overflow:hidden;border-radius:12px;border:1.5px solid rgba(120,200,255,0.26);position:relative;z-index:1;background:rgba(1,16,59,0.35);box-shadow: 0 18px 40px rgba(0,0,0,0.35);">
+        <img class="cover_hero_img" src="__COVER_HERO__" alt="" style="width:100%;height:100%;object-fit:cover;filter:saturate(1.05) contrast(1.02);">
+        <div class="cover_hero_gradient" style="position:absolute;inset:0;background:
+          radial-gradient(380px 260px at 78% 45%, rgba(34,230,255,0.18) 0%, rgba(34,230,255,0.06) 40%, rgba(34,230,255,0.00) 72%),
+          linear-gradient(to top, rgba(1,16,59,0.55) 0%, rgba(1,16,59,0.22) 35%, rgba(1,16,59,0.05) 60%, rgba(1,16,59,0.00) 100%);
+        "></div>
+
+        <!-- HUD rings on hero -->
+        <div style="position:absolute;right:-14mm;top:50%;transform:translateY(-50%);width:70mm;height:70mm;border-radius:50%;
+          border:1px solid rgba(34,230,255,0.24);box-shadow: 0 0 0 6px rgba(34,230,255,0.06), 0 0 18px rgba(34,230,255,0.12);opacity:0.55;"></div>
+        <div style="position:absolute;right:-8mm;top:50%;transform:translateY(-50%);width:52mm;height:52mm;border-radius:50%;
+          border:1px dashed rgba(34,230,255,0.24);opacity:0.45;"></div>
+        <div style="position:absolute;right:4mm;top:50%;transform:translateY(-50%);width:26mm;height:26mm;border-radius:50%;
+          border:1px solid rgba(255,192,30,0.28);opacity:0.35;"></div>
+      </div>
+
+      <div class="cover_badge" style="display:flex;align-items:center;gap:3mm;margin-top:6mm;z-index:1;">
+        <div class="cover_badge_text" style="font-size:9pt;color:var(--text-faint);font-style:italic;">__BADGE_TEXT__</div>
+        <div class="cover_badge_logo" style="height:32px;overflow:hidden;flex-shrink:0;filter: drop-shadow(0 6px 14px rgba(0,0,0,0.25));">
+          <img src="__BADGE_LOGO__" alt="" style="height:100%;width:auto;object-fit:contain;">
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- PAGE 2: INSIDE — Features LEFT, Details RIGHT -->
+<section class="page" id="page2">
+  <div class="bg_wallpaper" style="position:absolute;inset:0;z-index:0;">
+    <img src="__BG_PAGE2__" alt="" style="width:100%;height:100%;object-fit:cover;">
+  </div>
+  <div class="bg_overlay" style="position:absolute;inset:0;z-index:0;background:
+    linear-gradient(180deg, rgba(1,16,59,0.55) 0%, rgba(2,28,90,0.35) 45%, rgba(1,16,59,0.70) 100%),
+    linear-gradient(90deg, rgba(0,0,0,0.10) 0%, rgba(0,0,0,0.00) 35%, rgba(0,0,0,0.22) 100%);
+    backdrop-filter: blur(9px);
+  "></div>
+  <div class="bg_glow" style="position:absolute;inset:0;z-index:0;background:
+    radial-gradient(800px 520px at 86% 56%, rgba(34,230,255,0.18) 0%, rgba(34,230,255,0.06) 35%, rgba(34,230,255,0.00) 70%),
+    radial-gradient(700px 500px at 18% 18%, rgba(0,120,255,0.16) 0%, rgba(0,120,255,0.05) 38%, rgba(0,120,255,0.00) 72%),
+    radial-gradient(600px 420px at 50% 110%, rgba(0,200,255,0.10) 0%, rgba(0,200,255,0.00) 60%);
+  "></div>
+
+  <!-- Decorative low-poly triangles (left side) -->
+  <div class="lowpoly" style="position:absolute;left:-8mm;top:-8mm;width:54%;height:120%;z-index:1;opacity:0.22;mix-blend-mode:screen;pointer-events:none;
+    background:
+      linear-gradient(145deg, rgba(34,230,255,0.18), rgba(34,230,255,0.00) 55%),
+      repeating-linear-gradient(65deg, rgba(34,230,255,0.08) 0 1px, transparent 1px 18px);
+    clip-path: polygon(0% 0%, 58% 0%, 40% 22%, 68% 42%, 38% 62%, 62% 82%, 28% 100%, 0% 100%);
+  "></div>
+
+  <div class="frame_divider" style="position:absolute;left:50%;top:4.5%;height:91%;width:1px;z-index:2;
+    background:linear-gradient(to bottom, transparent, rgba(120,200,255,0.18) 14%, rgba(120,200,255,0.18) 86%, transparent);
+    box-shadow: 0 0 14px rgba(34,230,255,0.12);
+  "></div>
+
+  <div class="page_content" style="position:relative;z-index:3;width:100%;height:100%;display:flex;">
+
+    <!-- LEFT: Features — TEXT ONLY (5 items) -->
+    <div class="features" style="width:50%;height:100%;display:flex;flex-direction:column;padding:8mm 8mm 8mm 12mm;">
+      <div class="features_title" style="margin-bottom:4mm;flex-shrink:0;">
+        <div style="display:inline-flex;align-items:center;gap:3mm;padding:2.5mm 6mm;background:rgba(34,230,255,0.08);border:1.5px solid rgba(34,230,255,0.55);border-radius:8px;box-shadow: inset 0 0 0 1px rgba(34,230,255,0.08);">
+          <span style="font-size:19pt;font-weight:900;color:var(--accent-2);text-transform:uppercase;letter-spacing:1px;">__FEATURES_TITLE__</span>
+        </div>
+      </div>
+
+      <div class="features_list" style="flex:1;display:flex;flex-direction:column;gap:2.5mm;overflow:hidden;">
+        <!-- Card 01 -->
+        <div class="features_card" id="features_card1" style="flex:1;display:flex;gap:0;min-height:0;background:var(--bg-card);
+          border:1px solid var(--stroke);border-left:3px solid var(--accent-1);border-radius:10px;overflow:hidden;
+          box-shadow: inset 0 0 0 1px rgba(34,230,255,0.06), 0 14px 28px rgba(0,0,0,0.18);">
+          <div class="features_card_text" style="flex:1;min-width:0;padding:3.5mm 4mm;display:flex;flex-direction:column;justify-content:center;">
+            <div class="features_card_header" style="display:flex;align-items:center;gap:2.8mm;margin-bottom:2mm;">
+              <div class="features_card_number" style="width:30px;height:30px;min-width:30px;border-radius:50%;
+                background:rgba(34,230,255,0.10);
+                border:2px solid rgba(34,230,255,0.70);
+                display:flex;align-items:center;justify-content:center;flex-shrink:0;
+                box-shadow: 0 0 0 4px rgba(34,230,255,0.06);">
+                <span style="font-size:11pt;font-weight:800;color:var(--accent-2);">01</span>
+              </div>
+              <div class="features_card_title" style="font-size:11.5pt;font-weight:800;color:var(--accent-2);text-transform:uppercase;line-height:1.25;">__FEAT1_TITLE__</div>
+            </div>
+            <div class="features_card_desc" style="font-size:9.5pt;color:var(--text-muted);line-height:1.55;">__FEAT1_DESC__</div>
+          </div>
+        </div>
+
+        <!-- Card 02 -->
+        <div class="features_card" id="features_card2" style="flex:1;display:flex;gap:0;min-height:0;background:var(--bg-card);
+          border:1px solid var(--stroke);border-left:3px solid var(--accent-1);border-radius:10px;overflow:hidden;
+          box-shadow: inset 0 0 0 1px rgba(34,230,255,0.06), 0 14px 28px rgba(0,0,0,0.18);">
+          <div class="features_card_text" style="flex:1;min-width:0;padding:3.5mm 4mm;display:flex;flex-direction:column;justify-content:center;">
+            <div class="features_card_header" style="display:flex;align-items:center;gap:2.8mm;margin-bottom:2mm;">
+              <div class="features_card_number" style="width:30px;height:30px;min-width:30px;border-radius:50%;
+                background:rgba(34,230,255,0.10);
+                border:2px solid rgba(34,230,255,0.70);
+                display:flex;align-items:center;justify-content:center;flex-shrink:0;
+                box-shadow: 0 0 0 4px rgba(34,230,255,0.06);">
+                <span style="font-size:11pt;font-weight:800;color:var(--accent-2);">02</span>
+              </div>
+              <div class="features_card_title" style="font-size:11.5pt;font-weight:800;color:var(--accent-2);text-transform:uppercase;line-height:1.25;">__FEAT2_TITLE__</div>
+            </div>
+            <div class="features_card_desc" style="font-size:9.5pt;color:var(--text-muted);line-height:1.55;">__FEAT2_DESC__</div>
+          </div>
+        </div>
+
+        <!-- Card 03 -->
+        <div class="features_card" id="features_card3" style="flex:1;display:flex;gap:0;min-height:0;background:var(--bg-card);
+          border:1px solid var(--stroke);border-left:3px solid var(--accent-1);border-radius:10px;overflow:hidden;
+          box-shadow: inset 0 0 0 1px rgba(34,230,255,0.06), 0 14px 28px rgba(0,0,0,0.18);">
+          <div class="features_card_text" style="flex:1;min-width:0;padding:3.5mm 4mm;display:flex;flex-direction:column;justify-content:center;">
+            <div class="features_card_header" style="display:flex;align-items:center;gap:2.8mm;margin-bottom:2mm;">
+              <div class="features_card_number" style="width:30px;height:30px;min-width:30px;border-radius:50%;
+                background:rgba(34,230,255,0.10);
+                border:2px solid rgba(34,230,255,0.70);
+                display:flex;align-items:center;justify-content:center;flex-shrink:0;
+                box-shadow: 0 0 0 4px rgba(34,230,255,0.06);">
+                <span style="font-size:11pt;font-weight:800;color:var(--accent-2);">03</span>
+              </div>
+              <div class="features_card_title" style="font-size:11.5pt;font-weight:800;color:var(--accent-2);text-transform:uppercase;line-height:1.25;">__FEAT3_TITLE__</div>
+            </div>
+            <div class="features_card_desc" style="font-size:9.5pt;color:var(--text-muted);line-height:1.55;">__FEAT3_DESC__</div>
+          </div>
+        </div>
+
+        <!-- Card 04 -->
+        <div class="features_card" id="features_card4" style="flex:1;display:flex;gap:0;min-height:0;background:var(--bg-card);
+          border:1px solid var(--stroke);border-left:3px solid var(--accent-1);border-radius:10px;overflow:hidden;
+          box-shadow: inset 0 0 0 1px rgba(34,230,255,0.06), 0 14px 28px rgba(0,0,0,0.18);">
+          <div class="features_card_text" style="flex:1;min-width:0;padding:3.5mm 4mm;display:flex;flex-direction:column;justify-content:center;">
+            <div class="features_card_header" style="display:flex;align-items:center;gap:2.8mm;margin-bottom:2mm;">
+              <div class="features_card_number" style="width:30px;height:30px;min-width:30px;border-radius:50%;
+                background:rgba(34,230,255,0.10);
+                border:2px solid rgba(34,230,255,0.70);
+                display:flex;align-items:center;justify-content:center;flex-shrink:0;
+                box-shadow: 0 0 0 4px rgba(34,230,255,0.06);">
+                <span style="font-size:11pt;font-weight:800;color:var(--accent-2);">04</span>
+              </div>
+              <div class="features_card_title" style="font-size:11.5pt;font-weight:800;color:var(--accent-2);text-transform:uppercase;line-height:1.25;">__FEAT4_TITLE__</div>
+            </div>
+            <div class="features_card_desc" style="font-size:9.5pt;color:var(--text-muted);line-height:1.55;">__FEAT4_DESC__</div>
+          </div>
+        </div>
+
+        <!-- Card 05 -->
+        <div class="features_card" id="features_card5" style="flex:1;display:flex;gap:0;min-height:0;background:var(--bg-card);
+          border:1px solid var(--stroke);border-left:3px solid var(--accent-1);border-radius:10px;overflow:hidden;
+          box-shadow: inset 0 0 0 1px rgba(34,230,255,0.06), 0 14px 28px rgba(0,0,0,0.18);">
+          <div class="features_card_text" style="flex:1;min-width:0;padding:3.5mm 4mm;display:flex;flex-direction:column;justify-content:center;">
+            <div class="features_card_header" style="display:flex;align-items:center;gap:2.8mm;margin-bottom:2mm;">
+              <div class="features_card_number" style="width:30px;height:30px;min-width:30px;border-radius:50%;
+                background:rgba(34,230,255,0.10);
+                border:2px solid rgba(34,230,255,0.70);
+                display:flex;align-items:center;justify-content:center;flex-shrink:0;
+                box-shadow: 0 0 0 4px rgba(34,230,255,0.06);">
+                <span style="font-size:11pt;font-weight:800;color:var(--accent-2);">05</span>
+              </div>
+              <div class="features_card_title" style="font-size:11.5pt;font-weight:800;color:var(--accent-2);text-transform:uppercase;line-height:1.25;">__FEAT5_TITLE__</div>
+            </div>
+            <div class="features_card_desc" style="font-size:9.5pt;color:var(--text-muted);line-height:1.55;">__FEAT5_DESC__</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Details -->
+    <div class="details" style="width:50%;height:100%;display:flex;flex-direction:column;padding:8mm 12mm 8mm 10mm;">
+      <div class="details_title" style="margin-bottom:3mm;flex-shrink:0;">
+        <div style="font-size:22pt;font-weight:900;color:var(--text);line-height:1.18;letter-spacing:0.2px;">
+          __DETAILS_TITLE__ <span style="color:var(--accent-2);">__DETAILS_TITLE_ACCENT__</span>
+        </div>
+      </div>
+
+      <div class="details_body" style="font-size:10pt;color:var(--text-muted);line-height:1.6;margin-bottom:3mm;flex-shrink:0;">
+        __DETAILS_BODY__
+      </div>
+
+      <div class="details_img" style="width:100%;height:28%;flex-shrink:0;overflow:hidden;border-radius:10px;border:1px solid rgba(120,200,255,0.22);margin-bottom:4mm;background:rgba(1,16,59,0.25);box-shadow: 0 16px 34px rgba(0,0,0,0.28);">
+        <img src="__DETAIL_IMG__" alt="" style="width:100%;height:100%;object-fit:cover;">
+      </div>
+
+      <!-- Advantages frame (2x2 grid with ribbon title) -->
+      <div class="advantages" style="flex:1;display:flex;flex-direction:column;padding:4mm 5mm;background:rgba(10,40,90,0.38);
+        border:1.5px solid rgba(120,200,255,0.22);border-radius:12px;overflow:hidden;
+        box-shadow: inset 0 0 0 1px rgba(34,230,255,0.08), 0 18px 40px rgba(0,0,0,0.24);">
+        <div class="advantages_title" style="flex-shrink:0;margin-bottom:3mm;">
+          <div style="display:inline-flex;align-items:center;gap:3mm;padding:2.2mm 5.5mm;border-radius:10px;
+            background:linear-gradient(90deg, rgba(34,230,255,0.25) 0%, rgba(34,230,255,0.10) 45%, rgba(255,192,30,0.10) 100%);
+            border:1px solid rgba(120,200,255,0.24);
+            box-shadow: inset 0 0 0 1px rgba(34,230,255,0.08);
+          ">
+            <span style="font-size:14pt;font-weight:900;color:var(--accent-2);text-transform:uppercase;letter-spacing:0.6px;">__ADVANTAGES_TITLE__</span>
+          </div>
+        </div>
+
+        <div class="advantages_list" style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:3mm;overflow:hidden;">
+          <!-- Adv 01 -->
+          <div class="advantages_item" id="adv1" style="min-height:0;background:rgba(255,255,255,0.04);border:1px solid rgba(120,200,255,0.18);border-radius:10px;padding:3mm;display:flex;gap:3mm;align-items:flex-start;">
+            <div class="advantages_item_icon" style="width:40px;height:40px;min-width:40px;border-radius:50%;
+              background:linear-gradient(135deg, rgba(34,230,255,0.22), rgba(34,230,255,0.08));
+              border:1px solid rgba(120,200,255,0.22);
+              box-shadow: inset 0 0 0 1px rgba(34,230,255,0.08);
+              overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+              <img src="__ADV1_IMG__" alt="" style="width:100%;height:100%;object-fit:cover;">
+            </div>
+            <div class="advantages_item_content" style="flex:1;min-width:0;">
+              <div class="advantages_item_title" style="font-size:10pt;font-weight:800;color:var(--text);line-height:1.3;margin-bottom:0.6mm;">__ADV1_TITLE__</div>
+              <div class="advantages_item_desc" style="font-size:9pt;color:var(--text-muted);line-height:1.45;">__ADV1_DESC__</div>
+            </div>
+          </div>
+
+          <!-- Adv 02 -->
+          <div class="advantages_item" id="adv2" style="min-height:0;background:rgba(255,255,255,0.04);border:1px solid rgba(120,200,255,0.18);border-radius:10px;padding:3mm;display:flex;gap:3mm;align-items:flex-start;">
+            <div class="advantages_item_icon" style="width:40px;height:40px;min-width:40px;border-radius:50%;
+              background:linear-gradient(135deg, rgba(34,230,255,0.22), rgba(34,230,255,0.08));
+              border:1px solid rgba(120,200,255,0.22);
+              box-shadow: inset 0 0 0 1px rgba(34,230,255,0.08);
+              overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+              <img src="__ADV2_IMG__" alt="" style="width:100%;height:100%;object-fit:cover;">
+            </div>
+            <div class="advantages_item_content" style="flex:1;min-width:0;">
+              <div class="advantages_item_title" style="font-size:10pt;font-weight:800;color:var(--text);line-height:1.3;margin-bottom:0.6mm;">__ADV2_TITLE__</div>
+              <div class="advantages_item_desc" style="font-size:9pt;color:var(--text-muted);line-height:1.45;">__ADV2_DESC__</div>
+            </div>
+          </div>
+
+          <!-- Adv 03 -->
+          <div class="advantages_item" id="adv3" style="min-height:0;background:rgba(255,255,255,0.04);border:1px solid rgba(120,200,255,0.18);border-radius:10px;padding:3mm;display:flex;gap:3mm;align-items:flex-start;">
+            <div class="advantages_item_icon" style="width:40px;height:40px;min-width:40px;border-radius:50%;
+              background:linear-gradient(135deg, rgba(34,230,255,0.22), rgba(34,230,255,0.08));
+              border:1px solid rgba(120,200,255,0.22);
+              box-shadow: inset 0 0 0 1px rgba(34,230,255,0.08);
+              overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+              <img src="__ADV3_IMG__" alt="" style="width:100%;height:100%;object-fit:cover;">
+            </div>
+            <div class="advantages_item_content" style="flex:1;min-width:0;">
+              <div class="advantages_item_title" style="font-size:10pt;font-weight:800;color:var(--text);line-height:1.3;margin-bottom:0.6mm;">__ADV3_TITLE__</div>
+              <div class="advantages_item_desc" style="font-size:9pt;color:var(--text-muted);line-height:1.45;">__ADV3_DESC__</div>
+            </div>
+          </div>
+
+          <!-- Adv 04 -->
+          <div class="advantages_item" id="adv4" style="min-height:0;background:rgba(255,255,255,0.04);border:1px solid rgba(120,200,255,0.18);border-radius:10px;padding:3mm;display:flex;gap:3mm;align-items:flex-start;">
+            <div class="advantages_item_icon" style="width:40px;height:40px;min-width:40px;border-radius:50%;
+              background:linear-gradient(135deg, rgba(34,230,255,0.22), rgba(34,230,255,0.08));
+              border:1px solid rgba(120,200,255,0.22);
+              box-shadow: inset 0 0 0 1px rgba(34,230,255,0.08);
+              overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+              <img src="__ADV4_IMG__" alt="" style="width:100%;height:100%;object-fit:cover;">
+            </div>
+            <div class="advantages_item_content" style="flex:1;min-width:0;">
+              <div class="advantages_item_title" style="font-size:10pt;font-weight:800;color:var(--text);line-height:1.3;margin-bottom:0.6mm;">__ADV4_TITLE__</div>
+              <div class="advantages_item_desc" style="font-size:9pt;color:var(--text-muted);line-height:1.45;">__ADV4_DESC__</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- faint footer microcopy line to enhance HUD card look -->
+        <div style="flex-shrink:0;margin-top:3mm;display:flex;justify-content:space-between;align-items:center;opacity:0.75;">
+          <div style="font-size:8.5pt;color:var(--text-faint);letter-spacing:0.8px;text-transform:uppercase;">__BRAND_NAME__</div>
+          <div style="font-size:8.5pt;color:rgba(34,230,255,0.55);letter-spacing:0.6px;">__WEBSITE__</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</body>
+</html>
